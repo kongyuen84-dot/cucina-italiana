@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "mercato-del-sole",
+  "title": "Mercato del Sole",
+  "genre": "cooking",
+  "version": "2.0.0",
+  "mode": "native",
+  "entry": "game/index.html",
+  "locales": ["en", "yue", "it"],
+  "viewport": {
+    "width": 960,
+    "height": 600
+  },
+  "bridge": "window.__GA__",
+  "tags": ["italian", "cooking", "pixel-art", "language-learning", "cozy"]
+}
