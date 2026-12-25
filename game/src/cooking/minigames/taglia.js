@@ -48,10 +48,13 @@ export const tagliaMinigame = {
 
   init(config = {}) {
     const sharpKnife = Boolean(config.upgrades && config.upgrades.sharp_knife);
+    const tb = config.talentBonuses || {};
+    const tagliaTolerance = Math.max(0, Number(tb.tagliaTolerance) || 0);
     const timeLimit = sharpKnife ? 11 : 9;
     return {
       dishId: config.dishId || 'bruschetta',
       immersionLevel: normalizeImmersionLevel(config.immersionLevel),
+      tagliaTolerance,
       timeLimit,
       timeLeft: timeLimit,
       done: false,
@@ -277,7 +280,8 @@ function performCutNear(state, x) {
       best = c;
     }
   }
-  const tolerance = state.sharpKnife ? 34 : 26;
+  const baseTolerance = state.sharpKnife ? 34 : 26;
+  const tolerance = baseTolerance * (1 + (state.tagliaTolerance || 0));
   if (!best || bestDist > tolerance) return;
 
   best.cut = true;

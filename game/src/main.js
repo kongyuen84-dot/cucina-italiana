@@ -13,6 +13,7 @@ import { getRecipe } from './data/recipes.js';
 import { QUADERNO_ENTRIES, VERB_GUIDE } from './data/italian-curriculum.js';
 import {
   SKILL_BRANCHES,
+  SKILL_EDGES,
   SKILL_NODES,
   canUnlockNode,
   getSkillNode,
@@ -90,6 +91,7 @@ const panelDiario = document.getElementById('panel-diario');
 
 let selectedMapRegionId = 'roma';
 let selectedStartRegionId = 'roma';
+let selectedTalentNodeId = 'espresso';
 let currentMode = IMMERSION_MODES.CUCINA;
 let mercatoIdx = 0;
 let ristoranteIdx = 0;
@@ -150,6 +152,7 @@ function startMinigameRuntime(state) {
     day: state.day,
     seed: state.seed + state.timeElapsedMs,
     immersionLevel,
+    talentBonuses: state.talentBonuses || {},
   });
 
   activeMg = { mod, state: mgState, finishTimerMs: 0, completed: false };
@@ -242,12 +245,14 @@ function processSimEvents(state) {
       case EVENTS.SKILL_NODE_UNLOCKED: {
         sound.play('perfetto');
         const node = getSkillNode(ev.nodeId);
-        const recipe = getRecipe(ev.dishId);
+        const recipe = ev.dishId ? getRecipe(ev.dishId) : null;
         if (recipe && node) {
-          speakItalian(`${recipe.name.it}! ${node.ingredientIt}`, {
+          speakItalian(`${recipe.name.it}! ${node.ingredientIt || ''}`, {
             rate: 0.85,
             interrupt: true,
           });
+        } else if (node?.name?.it) {
+          speakItalian(node.name.it, { rate: 0.85, interrupt: true });
         }
         renderSkillTree(state);
         break;
@@ -485,7 +490,9 @@ function renderMercatoPanel(state) {
         const res = mercatoSession.chooseDialogue(idx);
         sound.play(res.correct ? 'perfetto' : 'peccato');
         speakItalian(opt.it, { rate: 0.88, interrupt: true });
-        if (res.correct && res.coinsEarned) state.lire += res.coinsEarned;
+        if (res.correct && res.coinsEarned) {
+          state.lire += res.coinsEarned + (state.talentBonuses?.mercatoBonus || 0);
+        }
         renderMercatoPanel(sim.getState());
         syncUI(sim.getState());
       });
@@ -547,7 +554,9 @@ function renderRistorantePanel(state) {
       const res = ristoranteSession.chooseReply(idx);
       sound.play(res.correct ? 'perfetto' : 'peccato');
       speakItalian(opt.it, { rate: 0.88, interrupt: true });
-      if (res.correct && res.coinsEarned) state.lire += res.coinsEarned;
+      if (res.correct && res.coinsEarned) {
+        state.lire += res.coinsEarned + (state.talentBonuses?.ristoranteBonus || 0);
+      }
       renderRistorantePanel(sim.getState());
       syncUI(sim.getState());
     });
@@ -874,87 +883,173 @@ function renderItalyMap(state) {
   detailEl.appendChild(travelBtn);
 }
 
+function getNodePos(node) {
+  return {
+    x: 52 + (node.col ?? 0) * 94,
+    y: 112 + (node.row ?? 0) * 82,
+  };
+}
+
 function renderSkillTree(state) {
-  const container = document.getElementById('skill-tree-branches');
+  const svgEl = document.getElementById('talent-edges-svg');
+  const nodesLayer = document.getElementById('talent-nodes-layer');
+  const inspectorEl = document.getElementById('talent-inspector');
+  const bonusesEl = document.getElementById('skill-tree-bonuses');
   const coinsEl = document.getElementById('skill-tree-coins');
   const titleEl = document.getElementById('skill-tree-title');
-  if (!container) return;
+  if (!svgEl || !nodesLayer || !inspectorEl) return;
 
   const lang = state.lang;
   if (titleEl) titleEl.textContent = `🌳 ${t('tree.title', lang)}`;
   if (coinsEl) coinsEl.textContent = `₤ ${state.lire}`;
-  container.innerHTML = '';
 
-  const branches = Array.isArray(SKILL_BRANCHES)
-    ? SKILL_BRANCHES
-    : Object.values(SKILL_BRANCHES);
-
-  for (const branch of branches) {
-    const col = document.createElement('div');
-    col.className = 'tree-branch';
-
-    const hdr = document.createElement('div');
-    hdr.className = 'tree-branch-header';
-    hdr.style.background = branch.color || '#c85a32';
-    hdr.textContent = branch.title?.[lang] || branch.title?.it || branch.id;
-    col.appendChild(hdr);
-
-    const nodes = SKILL_NODES.filter((n) => n.branch === branch.id).sort(
-      (a, b) => a.tier - b.tier
-    );
-
-    for (const node of nodes) {
-      const unlocked = state.unlockedNodes.includes(node.id);
-      const check = canUnlockNode(node.id, state.unlockedNodes, state.lire);
-      const recipe = getRecipe(node.dishId);
-      const mastery = state.dishMastery?.[node.dishId] || 0;
-      const stars = mastery > 0 ? '★'.repeat(Math.min(3, mastery)) : '';
-
-      const card = document.createElement('div');
-      card.className = `tree-node ${
-        unlocked ? 'unlocked' : check.ok ? 'affordable' : 'locked'
-      }`;
-
-      const ingGloss =
-        lang === LANGUAGES.YUE ? node.ingredientGloss?.yue : node.ingredientGloss?.en;
-      const reqText =
-        !unlocked && node.requires?.length
-          ? `${t('tree.requires', lang)}: ${node.requires.join(' + ')}`
-          : '';
-
-      card.innerHTML = `
-        <div class="tree-node-top">
-          <span>${recipe?.icon || '🍽️'} ${recipe?.name?.it || node.dishId}</span>
-          <span>${stars}</span>
-        </div>
-        <div class="tree-node-meta"><strong>${node.ingredientIt}</strong> (${ingGloss || ''})</div>
-        <div class="tree-node-meta">${(node.verbs || []).join(' → ')}</div>
-        ${reqText ? `<div class="tree-req">${reqText}</div>` : ''}
-      `;
-
-      const btn = document.createElement('button');
-      btn.className = 'btn-chip';
-      if (unlocked) {
-        btn.textContent = `✓ ${t('tree.unlocked', lang)}`;
-        btn.disabled = true;
-      } else if (check.ok) {
-        btn.textContent = `🔓 ${t('tree.unlock', lang)} (€${node.costCoins})`;
-        btn.addEventListener('click', () => {
-          sound.unlock();
-          sim.dispatch({ type: ACTIONS.UNLOCK_SKILL_NODE, nodeId: node.id });
-          processSimEvents(sim.getState());
-          syncUI(sim.getState());
-        });
-      } else {
-        btn.textContent = `🔒 €${node.costCoins}`;
-        btn.disabled = true;
-      }
-      card.appendChild(btn);
-      col.appendChild(card);
-    }
-
-    container.appendChild(col);
+  // Active Bonuses bar
+  if (bonusesEl) {
+    const tb = state.talentBonuses || {};
+    const chips = [];
+    if (tb.versaTolerance) chips.push(`☕ +${Math.round(tb.versaTolerance * 100)}% Versa`);
+    if (tb.tagliaTolerance) chips.push(`🔪 +${Math.round(tb.tagliaTolerance * 100)}% Taglia`);
+    if (tb.giraZone) chips.push(`🍳 +${Math.round(tb.giraZone * 100)}% Gira`);
+    if (tb.mescolaSpeed) chips.push(`🥄 +${Math.round(tb.mescolaSpeed * 100)}% Mescola`);
+    if (tb.spolveraBoost) chips.push(`✨ +${Math.round(tb.spolveraBoost * 100)}% Spolvera`);
+    if (tb.drinkTips) chips.push(`🍷 +${Math.round(tb.drinkTips * 100)}% Drinks`);
+    if (tb.dessertTips) chips.push(`🍰 +${Math.round(tb.dessertTips * 100)}% Dolci`);
+    if (tb.allCoinsMul) chips.push(`₤ +${Math.round(tb.allCoinsMul * 100)}% All`);
+    if (tb.patienceSlow) chips.push(`⏳ -${Math.round(tb.patienceSlow * 100)}% Patience`);
+    if (tb.mercatoBonus) chips.push(`🛒 +₤${tb.mercatoBonus}`);
+    if (tb.ristoranteBonus) chips.push(`🍽️ +₤${tb.ristoranteBonus}`);
+    bonusesEl.innerHTML = chips.length
+      ? `<span>${t('tree.activeBonuses', lang)}:</span> ${chips.map((c) => `<span class="gloss-chip">${c}</span>`).join('')}`
+      : `<span>${t('tree.activeBonuses', lang)}: —</span>`;
   }
+
+  // Draw SVG edges (Root -> row 0 + SKILL_EDGES)
+  const paths = [];
+  const rootX = 380;
+  const rootY = 34;
+  for (const node of SKILL_NODES) {
+    if (node.row === 0) {
+      const p = getNodePos(node);
+      const midY = (rootY + p.y) / 2;
+      const unlocked = state.unlockedNodes.includes(node.id);
+      paths.push(
+        `<path d="M${rootX},${rootY} C${rootX},${midY} ${p.x},${midY} ${p.x},${p.y}" fill="none" stroke="${
+          unlocked ? '#84bd4d' : '#7a5c45'
+        }" stroke-width="${unlocked ? 3 : 2}" />`
+      );
+    }
+  }
+  for (const edge of SKILL_EDGES) {
+    const fromNode = getSkillNode(edge.from);
+    const toNode = getSkillNode(edge.to);
+    if (!fromNode || !toNode) continue;
+    const p1 = getNodePos(fromNode);
+    const p2 = getNodePos(toNode);
+    const midY = (p1.y + p2.y) / 2;
+    const fromUnl = state.unlockedNodes.includes(edge.from);
+    const toUnl = state.unlockedNodes.includes(edge.to);
+    const toAff = !toUnl && canUnlockNode(edge.to, state.unlockedNodes, state.lire).ok;
+    const stroke =
+      fromUnl && toUnl
+        ? '#84bd4d'
+        : toAff
+          ? '#e6b13c'
+          : edge.crossBranch
+            ? '#b482e0'
+            : '#6d523e';
+    const dash = edge.crossBranch ? '6,4' : fromUnl && toUnl ? '' : '4,4';
+    paths.push(
+      `<path d="M${p1.x},${p1.y} C${p1.x},${midY} ${p2.x},${midY} ${p2.x},${p2.y}" fill="none" stroke="${stroke}" stroke-width="${
+        fromUnl && toUnl ? 3 : 2
+      }" ${dash ? `stroke-dasharray="${dash}"` : ''} />`
+    );
+  }
+  svgEl.innerHTML = paths.join('');
+
+  // Render Root + 36 RPG Nodes
+  nodesLayer.innerHTML = `<div class="talent-root-node">🇮🇹 ${t('tree.rootTitle', lang)}</div>`;
+  for (const node of SKILL_NODES) {
+    const pos = getNodePos(node);
+    const unlocked = state.unlockedNodes.includes(node.id);
+    const check = canUnlockNode(node.id, state.unlockedNodes, state.lire);
+    const recipe = node.dishId ? getRecipe(node.dishId) : null;
+    const icon =
+      node.icon ||
+      recipe?.icon ||
+      (node.kind === 'capstone' ? '👑' : node.kind === 'talent' ? '⚡' : '🍽️');
+    const shortName = recipe?.name?.it || node.name?.it || node.id;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `rpg-node kind-${node.kind || 'dish'} ${
+      unlocked ? 'unlocked' : check.ok ? 'affordable' : 'locked'
+    } ${selectedTalentNodeId === node.id ? 'selected' : ''}`;
+    btn.style.left = `${pos.x}px`;
+    btn.style.top = `${pos.y}px`;
+    btn.innerHTML = `<span class="rpg-node-icon">${icon}</span><span class="rpg-node-label">${shortName}</span>`;
+    btn.addEventListener('click', () => {
+      sound.unlock();
+      sound.play('click');
+      selectedTalentNodeId = node.id;
+      renderSkillTree(sim.getState());
+    });
+    nodesLayer.appendChild(btn);
+  }
+
+  // Render Inspector Card for selectedTalentNodeId
+  const sel = getSkillNode(selectedTalentNodeId) || SKILL_NODES[0];
+  if (!sel) return;
+  const unlocked = state.unlockedNodes.includes(sel.id);
+  const check = canUnlockNode(sel.id, state.unlockedNodes, state.lire);
+  const recipe = sel.dishId ? getRecipe(sel.dishId) : null;
+  const kindTag =
+    sel.kind === 'capstone'
+      ? t('tree.capstoneTag', lang)
+      : sel.kind === 'talent'
+        ? t('tree.talentTag', lang)
+        : t('tree.dishTag', lang);
+  const titleIt = recipe?.name?.it || sel.name?.it || sel.id;
+  const titleTr =
+    recipe?.name?.[lang] || sel.name?.[lang] || recipe?.name?.en || sel.name?.en || '';
+  const desc =
+    sel.kind === 'dish'
+      ? `<strong>${sel.ingredientIt || ''}</strong> (${
+          (lang === LANGUAGES.YUE ? sel.ingredientGloss?.yue : sel.ingredientGloss?.en) || ''
+        })<br/>${(sel.verbs || []).join(' → ')}`
+      : sel.effectDesc?.[lang] || sel.effectDesc?.en || '';
+
+  const reqHtml = sel.requires?.length
+    ? `<div class="tree-req"><strong>${t('tree.requires', lang)}:</strong> ${sel.requires
+        .map((r) => (state.unlockedNodes.includes(r) ? `✅ ${r}` : `🔒 ${r}`))
+        .join(', ')}</div>`
+    : '';
+
+  inspectorEl.innerHTML = `
+    <div><span class="hud-pill">${kindTag}</span></div>
+    <h3>${sel.icon || recipe?.icon || '🍽️'} ${titleIt}</h3>
+    <div class="hint-line">${titleTr}</div>
+    <div>${desc}</div>
+    ${reqHtml}
+  `;
+
+  const actionBtn = document.createElement('button');
+  actionBtn.className = 'btn-action primary';
+  if (unlocked) {
+    actionBtn.textContent = `✓ ${t('tree.unlocked', lang)}`;
+    actionBtn.disabled = true;
+  } else if (check.ok) {
+    actionBtn.textContent = `✨ ${t('tree.unlock', lang)} (₤${sel.costCoins})`;
+    actionBtn.addEventListener('click', () => {
+      sound.unlock();
+      sim.dispatch({ type: ACTIONS.UNLOCK_SKILL_NODE, nodeId: sel.id });
+      processSimEvents(sim.getState());
+      syncUI(sim.getState());
+    });
+  } else {
+    actionBtn.textContent = `🔒 ₤${sel.costCoins}`;
+    actionBtn.disabled = true;
+  }
+  inspectorEl.appendChild(actionBtn);
 }
 
 function renderQuaderno(state) {

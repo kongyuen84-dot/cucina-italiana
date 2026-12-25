@@ -37,9 +37,13 @@ export const giraMinigame = {
 
   init(config = {}) {
     const immersionLevel = normalizeImmersionLevel(config.immersionLevel);
+    const tb = config.talentBonuses || {};
+    const giraZone = Math.max(0, Number(tb.giraZone) || 0);
+    const baseHalf = immersionLevel >= 2 ? 0.12 : 0.14;
     return {
       dishId: config.dishId || 'frittata',
       immersionLevel,
+      giraZone,
       timeLimit: 11,
       timeLeft: 11,
       done: false,
@@ -50,7 +54,7 @@ export const giraMinigame = {
       cursorDir: 1,
       cursorSpeed: immersionLevel >= 2 ? 1.2 : 1.05,
       zoneCenter: 0.5,
-      zoneHalfWidth: immersionLevel >= 2 ? 0.12 : 0.14,
+      zoneHalfWidth: clamp(baseHalf * (1 + giraZone), 0.1, 0.34),
       panFlipAnim: 0, // 0..1 when flipping
       foodSpin: 0,
       shakeTimer: 0,

@@ -14,6 +14,7 @@ import { getRecipe } from '../data/recipes.js';
 import { generateOrder, getDayConfig } from '../data/italian-curriculum.js';
 import {
   canUnlockNode,
+  computeTalentBonuses,
   getStarterUnlockedIds,
   getUnlockedDishIds,
 } from '../data/skill-tree.js';
@@ -79,6 +80,7 @@ export function createSimulation({ seed = 1337, lang = LANGUAGES.EN } = {}) {
         [UPGRADE_IDS.GOLDEN_APRON]: false,
       },
       unlockedNodes: getStarterUnlockedIds(),
+      talentBonuses: computeTalentBonuses(getStarterUnlockedIds()),
       dishMastery: {},
       currentRegionId: getStarterRegionId(),
       completedRegions: [],
@@ -314,6 +316,7 @@ export function createSimulation({ seed = 1337, lang = LANGUAGES.EN } = {}) {
         if (!check || !check.ok || !check.node) break;
         state.lire -= check.node.costCoins;
         state.unlockedNodes = [...state.unlockedNodes, check.node.id];
+        state.talentBonuses = computeTalentBonuses(state.unlockedNodes);
         emit(EVENTS.SKILL_NODE_UNLOCKED, {
           nodeId: check.node.id,
           dishId: check.node.dishId,
@@ -459,7 +462,15 @@ export function createSimulation({ seed = 1337, lang = LANGUAGES.EN } = {}) {
         const basePrice = recipe?.basePrice || 15;
         const gradeMul = grade === GRADES.PERFETTO ? 1.4 : grade === GRADES.BENE ? 1.0 : 0.6;
         const apronMul = state.upgrades[UPGRADE_IDS.GOLDEN_APRON] ? 1.25 : 1.0;
-        const earned = Math.round(basePrice * gradeMul * apronMul);
+        const tb = state.talentBonuses || {};
+        const catBonus =
+          recipe?.category === 'bevande'
+            ? tb.drinkTips || 0
+            : recipe?.category === 'dolci'
+              ? tb.dessertTips || 0
+              : 0;
+        const talentMul = 1 + (tb.allCoinsMul || 0) + catBonus;
+        const earned = Math.round(basePrice * gradeMul * apronMul * talentMul);
 
         state.lire += earned;
         state.totalLire += earned;
@@ -554,10 +565,11 @@ export function createSimulation({ seed = 1337, lang = LANGUAGES.EN } = {}) {
       state.dayTimeLeftMs = Math.max(0, state.dayTimeLeftMs - dt);
     }
 
-    // Drain customer patience
+    // Drain customer patience (slowed by patienceSlow talent bonus)
+    const patienceDecayMul = 1 - clamp(state.talentBonuses?.patienceSlow || 0, 0, 0.6);
     for (let i = state.orders.length - 1; i >= 0; i--) {
       const o = state.orders[i];
-      o.patienceMs -= dt;
+      o.patienceMs -= dt * patienceDecayMul;
       if (o.patienceMs <= 0) {
         state.orders.splice(i, 1);
         state.missedOrdersToday += 1;

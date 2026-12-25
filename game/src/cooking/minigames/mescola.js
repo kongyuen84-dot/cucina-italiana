@@ -35,9 +35,12 @@ export const mescolaMinigame = {
   },
 
   init(config = {}) {
+    const tb = config.talentBonuses || {};
+    const mescolaSpeed = Math.max(0, Number(tb.mescolaSpeed) || 0);
     return {
       dishId: config.dishId || 'pasta',
       immersionLevel: normalizeImmersionLevel(config.immersionLevel),
+      mescolaSpeed,
       timeLimit: 10,
       timeLeft: 10,
       done: false,
@@ -229,7 +232,8 @@ export const mescolaMinigame = {
 };
 
 function advanceStir(state, rad) {
-  const capped = Math.min(rad, 1.1);
+  const mul = 1 + (state.mescolaSpeed || 0);
+  const capped = Math.min(rad, 1.1) * mul;
   state.totalRadians += capped;
   const sx = POT_CX + Math.cos(state.spoonAngle) * state.spoonDist;
   const sy = POT_CY + Math.sin(state.spoonAngle) * state.spoonDist;

@@ -35,9 +35,12 @@ export const spolveraMinigame = {
 
   init(config = {}) {
     const isCocoa = config.dishId === 'tiramisu';
+    const tb = config.talentBonuses || {};
+    const spolveraBoost = Math.max(0, Number(tb.spolveraBoost) || 0);
     return {
       dishId: config.dishId || 'pasta',
       immersionLevel: normalizeImmersionLevel(config.immersionLevel),
+      spolveraBoost,
       isCocoa,
       timeLimit: 10,
       timeLeft: 10,
@@ -189,22 +192,23 @@ export const spolveraMinigame = {
 function sprinkleZone(state, idx) {
   const z = state.zones[idx];
   if (!z) return;
-  z.count += 1;
+  z.count += 1 + (state.spolveraBoost || 0);
   state.shakerX = z.x;
   state.shakerAnim = 1;
 
   const dustColor = state.isCocoa ? '#5c3317' : P.GOLD_BRIGHT;
   // Add deterministic-looking crisp specks inside the zone
+  const countInt = Math.round(z.count * 10);
   for (let i = 0; i < 6; i++) {
-    const ox = (((z.count * 29 + i * 17) % 64) - 32);
-    const oy = (((z.count * 19 + i * 23) % 50) - 25);
+    const ox = (((countInt * 29 + i * 17) % 64) - 32);
+    const oy = (((countInt * 19 + i * 23) % 50) - 25);
     z.specks.push({ x: z.x + ox, y: z.y + oy });
   }
   spawnParticles(state.particles, z.x, 128, 8, dustColor, 60);
 
-  if (z.count === z.target) {
+  if (z.count >= z.target && z.count < z.target + 1 + (state.spolveraBoost || 0)) {
     spawnFloater(state.floaters, z.x, 134, 'PERFETTO!', P.GOLD_BRIGHT);
-  } else if (z.count > z.target) {
+  } else if (z.count >= z.target + 1 + (state.spolveraBoost || 0)) {
     spawnFloater(state.floaters, z.x, 134, 'TROPPO!', P.TOMATO_LIGHT);
   }
 }

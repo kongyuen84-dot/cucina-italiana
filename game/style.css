@@ -897,6 +897,143 @@ body {
   text-align: left;
 }
 
+.talent-bonuses-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 8px;
+  background: var(--cream-dark);
+  border: 2px solid var(--wood-dark);
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.talent-tree-layout {
+  display: grid;
+  grid-template-columns: 1.85fr 1fr;
+  gap: 10px;
+}
+
+.talent-canvas-scroll {
+  overflow: auto;
+  max-height: 440px;
+  border: 3px solid var(--wood-dark);
+  background: radial-gradient(circle at top, #3e2517 0%, #24140c 100%);
+}
+
+.talent-canvas {
+  position: relative;
+  width: 760px;
+  height: 650px;
+}
+
+.talent-edges {
+  position: absolute;
+  inset: 0;
+  width: 760px;
+  height: 650px;
+  pointer-events: none;
+}
+
+.talent-nodes-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.talent-root-node {
+  position: absolute;
+  left: 380px;
+  top: 34px;
+  transform: translate(-50%, -50%);
+  background: var(--gold);
+  color: var(--espresso);
+  border: 3px solid var(--cream);
+  box-shadow: 0 0 12px rgba(230, 177, 60, 0.8);
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rpg-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 74px;
+  min-height: 54px;
+  padding: 4px 3px;
+  border: 2px solid #8a6a50;
+  background: #3d281c;
+  color: #d9c5b2;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 10px;
+}
+
+.rpg-node.kind-talent {
+  border-radius: 4px;
+  border-color: #7ea8be;
+  background: #223542;
+}
+
+.rpg-node.kind-capstone {
+  border-radius: 14px;
+  border-width: 3px;
+  border-color: var(--gold);
+  background: #4d3514;
+}
+
+.rpg-node.unlocked {
+  background: #eef6e2;
+  color: var(--espresso);
+  border-color: var(--olive);
+  box-shadow: 0 0 8px rgba(132, 189, 77, 0.7);
+}
+
+.rpg-node.affordable {
+  background: #fff3c4;
+  color: var(--espresso);
+  border-color: var(--gold);
+  box-shadow: 0 0 10px rgba(230, 177, 60, 0.9);
+}
+
+.rpg-node.selected {
+  outline: 3px solid #ffffff;
+  z-index: 5;
+}
+
+.rpg-node-icon {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.rpg-node-label {
+  max-width: 68px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.talent-inspector {
+  background: var(--cream-dark);
+  border: 2px solid var(--wood-dark);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  max-height: 440px;
+  overflow-y: auto;
+}
+
 .tree-branches {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));

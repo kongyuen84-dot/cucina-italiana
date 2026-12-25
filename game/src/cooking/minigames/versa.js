@@ -34,10 +34,14 @@ export const versaMinigame = {
 
   init(config = {}) {
     const fastMoka = Boolean(config.upgrades && config.upgrades.fast_moka);
+    const tb = config.talentBonuses || {};
+    const versaTolerance = Math.max(0, Number(tb.versaTolerance) || 0);
     const isOil = config.dishId === 'bruschetta' || config.dishId === 'pasta';
+    const baseTol = fastMoka ? TARGET_TOL * 1.2 : TARGET_TOL;
     return {
       dishId: config.dishId || 'espresso',
       immersionLevel: normalizeImmersionLevel(config.immersionLevel),
+      versaTolerance,
       isOil,
       timeLimit: 10,
       timeLeft: 10,
@@ -47,7 +51,7 @@ export const versaMinigame = {
       level: 0, // 0..1.15
       pourRate: fastMoka ? 0.56 : 0.48,
       targetLevel: TARGET_LEVEL,
-      targetTol: fastMoka ? TARGET_TOL * 1.2 : TARGET_TOL,
+      targetTol: clamp(baseTol * (1 + versaTolerance), 0.05, 0.25),
       streamPhase: 0,
       particles: [],
       floaters: [],

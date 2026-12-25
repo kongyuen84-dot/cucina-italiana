@@ -171,17 +171,26 @@
         </div>
       </section>
 
-      <!-- Albero della Cucina (Skill Tree) Overlay -->
+      <!-- Albero dei Talenti (RPG Talent Tree) Overlay -->
       <section id="overlay-skill-tree" class="overlay hidden">
         <div class="modal-card xwide pixel-panel">
           <div class="minigame-header">
-            <div>
-              <h2 id="skill-tree-title">🌳 Albero della Cucina</h2>
+            <div class="mg-title-group">
+              <h2 id="skill-tree-title">🌳 Albero dei Talenti</h2>
               <span id="skill-tree-coins" class="hud-pill gold">₤ 0</span>
             </div>
             <button id="btn-close-skill-tree" class="btn-chip">✕ Close</button>
           </div>
-          <div id="skill-tree-branches" class="tree-branches"></div>
+          <div id="skill-tree-bonuses" class="talent-bonuses-bar"></div>
+          <div class="talent-tree-layout">
+            <div class="talent-canvas-scroll">
+              <div id="talent-canvas" class="talent-canvas">
+                <svg id="talent-edges-svg" class="talent-edges" viewBox="0 0 760 650"></svg>
+                <div id="talent-nodes-layer" class="talent-nodes-layer"></div>
+              </div>
+            </div>
+            <aside id="talent-inspector" class="talent-inspector"></aside>
+          </div>
         </div>
       </section>
 
