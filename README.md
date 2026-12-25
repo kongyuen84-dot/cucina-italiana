@@ -93,16 +93,21 @@ mercato-del-sole/
 
 ---
 
+## 🌐 Play Online (GitHub Pages)
+
+Play directly in your browser (no install needed):
+- **https://kongyuen84-dot.github.io/cucina-italiana/**
+
+---
+
 ## 🚀 How to Run Locally
 
-Because the game uses native ES modules with zero build step, serve the folder with any static HTTP server:
+- **Windows 1-Click**: Double-click `play.bat` (starts a zero-dependency local server via `node serve.mjs` and opens the game in your browser).
+- **CLI (macOS / Linux / Windows)**:
 
 ```bash
-# Using Python
-python -m http.server 8080
-
-# Or using Node.js (npx)
-npx serve .
+node serve.mjs
+# or: python -m http.server 8080
 ```
 
-Then open `http://localhost:8080/game/index.html` in your browser.
+Then open `http://127.0.0.1:8080/game/index.html` in your browser.
