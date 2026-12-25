@@ -67,16 +67,14 @@ const btnOrderSpeak = document.getElementById('btn-order-speak');
 const stepPills = document.getElementById('step-pills');
 const btnScusi = document.getElementById('btn-scusi');
 const btnCookOrServe = document.getElementById('btn-cook-or-serve');
-const btnItalyMap = document.getElementById('btn-italy-map');
-const btnItalyMapLabel = document.getElementById('btn-italy-map-label');
+const btnCityHub = document.getElementById('btn-city-hub');
 const btnSkillTree = document.getElementById('btn-skill-tree');
 const btnSkillTreeLabel = document.getElementById('btn-skill-tree-label');
 const skillTreeDot = document.getElementById('skill-tree-dot');
-const btnQuaderno = document.getElementById('btn-quaderno');
-const btnVoice = document.getElementById('btn-voice');
 const btnMute = document.getElementById('btn-mute');
 
 const overlayTitle = document.getElementById('overlay-title');
+const overlayCityHub = document.getElementById('overlay-city-hub');
 const overlayMinigame = document.getElementById('overlay-minigame');
 const overlaySummary = document.getElementById('overlay-summary');
 const overlayQuaderno = document.getElementById('overlay-quaderno');
@@ -92,6 +90,8 @@ const panelDiario = document.getElementById('panel-diario');
 let selectedMapRegionId = 'roma';
 let selectedStartRegionId = 'roma';
 let selectedTalentNodeId = 'espresso';
+let activeTalentBranch = 'bevande';
+let showCityHub = false;
 let currentMode = IMMERSION_MODES.CUCINA;
 let mercatoIdx = 0;
 let ristoranteIdx = 0;
@@ -310,18 +310,48 @@ function syncUI(state) {
     renderPassportTitle(state);
   }
 
-  document.querySelectorAll('.mode-tab').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.mode === currentMode);
-  });
-  const isCucina = currentMode === IMMERSION_MODES.CUCINA;
+  if (btnCityHub) {
+    btnCityHub.textContent = t('hub.backToCity', lang);
+  }
+  const inCucinaLive =
+    !showCityHub &&
+    state.phase === PHASES.PLAYING &&
+    currentMode === IMMERSION_MODES.CUCINA;
+
+  if (hudTimer) hudTimer.style.display = inCucinaLive ? '' : 'none';
+  if (hudOrders) hudOrders.style.display = inCucinaLive ? '' : 'none';
+  if (hudRep) hudRep.style.display = inCucinaLive ? '' : 'none';
+
+  if (overlayCityHub) {
+    overlayCityHub.classList.toggle(
+      'hidden',
+      !showCityHub || state.phase !== PHASES.PLAYING
+    );
+    if (showCityHub && state.phase === PHASES.PLAYING) {
+      renderCityHub(state);
+    }
+  }
+
+  const isCucina = !showCityHub && currentMode === IMMERSION_MODES.CUCINA;
   if (kitchenCanvas) kitchenCanvas.style.display = isCucina ? 'block' : 'none';
   if (orderBarEl) orderBarEl.style.display = isCucina ? 'flex' : 'none';
-  if (panelMercato) panelMercato.classList.toggle('hidden', currentMode !== IMMERSION_MODES.MERCATO);
-  if (panelRistorante) panelRistorante.classList.toggle('hidden', currentMode !== IMMERSION_MODES.RISTORANTE);
-  if (panelDiario) panelDiario.classList.toggle('hidden', currentMode !== IMMERSION_MODES.DIARIO);
-
-  if (btnItalyMapLabel) {
-    btnItalyMapLabel.textContent = t('hud.map', lang);
+  if (panelMercato) {
+    panelMercato.classList.toggle(
+      'hidden',
+      showCityHub || currentMode !== IMMERSION_MODES.MERCATO
+    );
+  }
+  if (panelRistorante) {
+    panelRistorante.classList.toggle(
+      'hidden',
+      showCityHub || currentMode !== IMMERSION_MODES.RISTORANTE
+    );
+  }
+  if (panelDiario) {
+    panelDiario.classList.toggle(
+      'hidden',
+      showCityHub || currentMode !== IMMERSION_MODES.DIARIO
+    );
   }
 
   if (btnSkillTreeLabel) {
@@ -871,6 +901,7 @@ function renderItalyMap(state) {
     travelBtn.textContent = `🚂 ${t('tour.travel', lang)} — ${sel.city.it}`;
     travelBtn.addEventListener('click', () => {
       sound.unlock();
+      showCityHub = true;
       sim.dispatch({ type: ACTIONS.TRAVEL_REGION, regionId: sel.id });
       speakItalian(sel.greetingIt, { rate: 0.85, interrupt: true });
       processSimEvents(sim.getState());
@@ -883,14 +914,81 @@ function renderItalyMap(state) {
   detailEl.appendChild(travelBtn);
 }
 
-function getNodePos(node) {
+function renderCityHub(state) {
+  const titleEl = document.getElementById('hub-city-title');
+  const greetEl = document.getElementById('hub-city-greeting');
+  const promptEl = document.getElementById('hub-choose-prompt');
+  const badgeEl = document.getElementById('hub-stamp-badge');
+  const gridEl = document.getElementById('hub-activities-grid');
+  if (!gridEl) return;
+
+  const lang = state.lang;
+  const reg = getRegion(state.currentRegionId) || ITALY_REGIONS[0];
+  const cityLabel = reg.city?.[lang] || reg.city?.it || reg.id;
+  const stamped = state.completedRegions.includes(reg.id);
+
+  if (titleEl) titleEl.textContent = `${reg.stampIcon} ${cityLabel} · ${reg.regionIt} ${stamped ? '✅' : ''}`;
+  if (greetEl) greetEl.textContent = `"${reg.greetingIt}"`;
+  if (promptEl) promptEl.textContent = t('hub.chooseActivity', lang, { city: cityLabel });
+  if (badgeEl) badgeEl.textContent = `${state.completedRegions.length} / ${ITALY_REGIONS.length} Stamps`;
+
+  const activities = [
+    {
+      mode: IMMERSION_MODES.CUCINA,
+      icon: '🍳',
+      title: t('mode.cucina', lang),
+      desc: t('hub.cucinaDesc', lang),
+      primary: true,
+    },
+    {
+      mode: IMMERSION_MODES.MERCATO,
+      icon: '🛒',
+      title: t('mode.mercato', lang),
+      desc: t('hub.mercatoDesc', lang),
+    },
+    {
+      mode: IMMERSION_MODES.RISTORANTE,
+      icon: '🍽️',
+      title: t('mode.ristorante', lang),
+      desc: t('hub.ristoranteDesc', lang),
+    },
+    {
+      mode: IMMERSION_MODES.DIARIO,
+      icon: '📓',
+      title: t('mode.diario', lang),
+      desc: t('hub.diarioDesc', lang),
+    },
+  ];
+
+  gridEl.innerHTML = '';
+  for (const act of activities) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = `hub-activity-card ${act.primary ? 'primary-card' : ''}`;
+    card.innerHTML = `
+      <div class="hub-activity-title">${act.icon} ${act.title}</div>
+      <div class="hint-line">${act.desc}</div>
+    `;
+    card.addEventListener('click', () => {
+      sound.unlock();
+      sound.play('click');
+      showCityHub = false;
+      switchMode(act.mode);
+    });
+    gridEl.appendChild(card);
+  }
+}
+
+function getBranchNodePos(node) {
+  const localCol = (node.col ?? 0) % 2;
   return {
-    x: 52 + (node.col ?? 0) * 94,
-    y: 112 + (node.row ?? 0) * 82,
+    x: localCol === 0 ? 120 : 300,
+    y: 52 + (node.row ?? 0) * 76,
   };
 }
 
 function renderSkillTree(state) {
+  const tabsEl = document.getElementById('talent-branch-tabs');
   const svgEl = document.getElementById('talent-edges-svg');
   const nodesLayer = document.getElementById('talent-nodes-layer');
   const inspectorEl = document.getElementById('talent-inspector');
@@ -902,6 +1000,31 @@ function renderSkillTree(state) {
   const lang = state.lang;
   if (titleEl) titleEl.textContent = `🌳 ${t('tree.title', lang)}`;
   if (coinsEl) coinsEl.textContent = `₤ ${state.lire}`;
+
+  const branches = Array.isArray(SKILL_BRANCHES)
+    ? SKILL_BRANCHES
+    : Object.values(SKILL_BRANCHES);
+
+  if (tabsEl) {
+    tabsEl.innerHTML = '';
+    for (const br of branches) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const isAct = br.id === activeTalentBranch;
+      btn.className = `branch-tab-btn ${isAct ? 'active' : ''}`;
+      if (isAct) btn.style.background = br.color || '#c85a32';
+      btn.textContent = br.title?.[lang] || br.title?.it || br.id;
+      btn.addEventListener('click', () => {
+        sound.unlock();
+        sound.play('click');
+        activeTalentBranch = br.id;
+        const firstInBranch = SKILL_NODES.find((n) => n.branch === br.id);
+        if (firstInBranch) selectedTalentNodeId = firstInBranch.id;
+        renderSkillTree(sim.getState());
+      });
+      tabsEl.appendChild(btn);
+    }
+  }
 
   // Active Bonuses bar
   if (bonusesEl) {
@@ -923,53 +1046,35 @@ function renderSkillTree(state) {
       : `<span>${t('tree.activeBonuses', lang)}: —</span>`;
   }
 
-  // Draw SVG edges (Root -> row 0 + SKILL_EDGES)
+  const branchNodes = SKILL_NODES.filter((n) => n.branch === activeTalentBranch);
+  const branchIds = new Set(branchNodes.map((n) => n.id));
+
+  // Draw clean non-crossing SVG edges ONLY within active branch
   const paths = [];
-  const rootX = 380;
-  const rootY = 34;
-  for (const node of SKILL_NODES) {
-    if (node.row === 0) {
-      const p = getNodePos(node);
-      const midY = (rootY + p.y) / 2;
-      const unlocked = state.unlockedNodes.includes(node.id);
-      paths.push(
-        `<path d="M${rootX},${rootY} C${rootX},${midY} ${p.x},${midY} ${p.x},${p.y}" fill="none" stroke="${
-          unlocked ? '#84bd4d' : '#7a5c45'
-        }" stroke-width="${unlocked ? 3 : 2}" />`
-      );
-    }
-  }
   for (const edge of SKILL_EDGES) {
+    if (!branchIds.has(edge.from) || !branchIds.has(edge.to)) continue;
     const fromNode = getSkillNode(edge.from);
     const toNode = getSkillNode(edge.to);
     if (!fromNode || !toNode) continue;
-    const p1 = getNodePos(fromNode);
-    const p2 = getNodePos(toNode);
+    const p1 = getBranchNodePos(fromNode);
+    const p2 = getBranchNodePos(toNode);
     const midY = (p1.y + p2.y) / 2;
     const fromUnl = state.unlockedNodes.includes(edge.from);
     const toUnl = state.unlockedNodes.includes(edge.to);
     const toAff = !toUnl && canUnlockNode(edge.to, state.unlockedNodes, state.lire).ok;
-    const stroke =
-      fromUnl && toUnl
-        ? '#84bd4d'
-        : toAff
-          ? '#e6b13c'
-          : edge.crossBranch
-            ? '#b482e0'
-            : '#6d523e';
-    const dash = edge.crossBranch ? '6,4' : fromUnl && toUnl ? '' : '4,4';
+    const stroke = fromUnl && toUnl ? '#84bd4d' : toAff ? '#e6b13c' : '#7a5c45';
     paths.push(
       `<path d="M${p1.x},${p1.y} C${p1.x},${midY} ${p2.x},${midY} ${p2.x},${p2.y}" fill="none" stroke="${stroke}" stroke-width="${
         fromUnl && toUnl ? 3 : 2
-      }" ${dash ? `stroke-dasharray="${dash}"` : ''} />`
+      }" ${fromUnl && toUnl ? '' : 'stroke-dasharray="4,4"'} />`
     );
   }
   svgEl.innerHTML = paths.join('');
 
-  // Render Root + 36 RPG Nodes
-  nodesLayer.innerHTML = `<div class="talent-root-node">🇮🇹 ${t('tree.rootTitle', lang)}</div>`;
-  for (const node of SKILL_NODES) {
-    const pos = getNodePos(node);
+  // Render active branch's 9 spacious RPG nodes
+  nodesLayer.innerHTML = '';
+  for (const node of branchNodes) {
+    const pos = getBranchNodePos(node);
     const unlocked = state.unlockedNodes.includes(node.id);
     const check = canUnlockNode(node.id, state.unlockedNodes, state.lire);
     const recipe = node.dishId ? getRecipe(node.dishId) : null;
@@ -978,6 +1083,7 @@ function renderSkillTree(state) {
       recipe?.icon ||
       (node.kind === 'capstone' ? '👑' : node.kind === 'talent' ? '⚡' : '🍽️');
     const shortName = recipe?.name?.it || node.name?.it || node.id;
+    const crossReqs = (node.requires || []).filter((r) => !branchIds.has(r));
 
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -986,7 +1092,12 @@ function renderSkillTree(state) {
     } ${selectedTalentNodeId === node.id ? 'selected' : ''}`;
     btn.style.left = `${pos.x}px`;
     btn.style.top = `${pos.y}px`;
-    btn.innerHTML = `<span class="rpg-node-icon">${icon}</span><span class="rpg-node-label">${shortName}</span>`;
+    btn.style.width = '112px';
+    btn.innerHTML = `
+      <span class="rpg-node-icon">${icon}</span>
+      <span class="rpg-node-label" style="max-width:104px">${shortName}</span>
+      ${crossReqs.length ? `<span class="cross-req-pill">+ ${crossReqs[0]}</span>` : ''}
+    `;
     btn.addEventListener('click', () => {
       sound.unlock();
       sound.play('click');
@@ -997,7 +1108,7 @@ function renderSkillTree(state) {
   }
 
   // Render Inspector Card for selectedTalentNodeId
-  const sel = getSkillNode(selectedTalentNodeId) || SKILL_NODES[0];
+  const sel = getSkillNode(selectedTalentNodeId) || branchNodes[0];
   if (!sel) return;
   const unlocked = state.unlockedNodes.includes(sel.id);
   const check = canUnlockNode(sel.id, state.unlockedNodes, state.lire);
@@ -1203,6 +1314,7 @@ window.addEventListener('keyup', (ev) => {
 // UI Buttons
 document.getElementById('btn-start-day').addEventListener('click', () => {
   sound.unlock();
+  showCityHub = true;
   sim.dispatch({ type: ACTIONS.START_DAY, day: 1, regionId: selectedStartRegionId });
   const state = sim.getState();
   const reg = getRegion(state.currentRegionId);
@@ -1303,8 +1415,21 @@ function toggleItalyMap() {
   syncUI(state);
 }
 
+if (btnCityHub) {
+  btnCityHub.addEventListener('click', () => {
+    sound.unlock();
+    sound.play('click');
+    showCityHub = true;
+    syncUI(sim.getState());
+  });
+}
 if (hudCity) hudCity.addEventListener('click', toggleItalyMap);
-if (btnItalyMap) btnItalyMap.addEventListener('click', toggleItalyMap);
+const btnHubMap = document.getElementById('btn-hub-map');
+if (btnHubMap) btnHubMap.addEventListener('click', toggleItalyMap);
+const btnHubTree = document.getElementById('btn-hub-tree');
+if (btnHubTree) btnHubTree.addEventListener('click', toggleSkillTree);
+const btnHubQuaderno = document.getElementById('btn-hub-quaderno');
+if (btnHubQuaderno) btnHubQuaderno.addEventListener('click', toggleQuaderno);
 const btnSummaryMap = document.getElementById('btn-summary-map');
 if (btnSummaryMap) btnSummaryMap.addEventListener('click', toggleItalyMap);
 const btnCloseItalyMap = document.getElementById('btn-close-italy-map');
@@ -1325,7 +1450,6 @@ if (btnSummaryTree) btnSummaryTree.addEventListener('click', toggleSkillTree);
 const btnCloseSkillTree = document.getElementById('btn-close-skill-tree');
 if (btnCloseSkillTree) btnCloseSkillTree.addEventListener('click', toggleSkillTree);
 
-btnQuaderno.addEventListener('click', toggleQuaderno);
 document.getElementById('btn-title-quaderno').addEventListener('click', toggleQuaderno);
 document.getElementById('btn-close-quaderno').addEventListener('click', toggleQuaderno);
 
@@ -1347,13 +1471,6 @@ btnMute.addEventListener('click', () => {
   btnMute.textContent = next ? '🔇' : '🔊';
 });
 
-btnVoice.addEventListener('click', () => {
-  const next = !isVoiceEnabled();
-  setVoiceEnabled(next);
-  if (!next) stopSpeaking();
-  btnVoice.textContent = next ? '🗣️' : '🤫';
-});
-
 // Main animation loop
 function tick(nowMs) {
   const dtMs = Math.min(100, Math.max(0, nowMs - lastFrameMs));
@@ -1361,7 +1478,7 @@ function tick(nowMs) {
 
   const state = sim.getState();
 
-  if (state.phase === PHASES.PLAYING) {
+  if (state.phase === PHASES.PLAYING && !showCityHub && currentMode === IMMERSION_MODES.CUCINA) {
     simAccumMs += dtMs;
     while (simAccumMs >= FIXED_DT_MS) {
       sim.step(FIXED_DT_MS);
