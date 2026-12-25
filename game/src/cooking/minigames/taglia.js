@@ -8,6 +8,7 @@ import {
   clamp,
   gradeFromScore,
   normalizeDt,
+  normalizeImmersionLevel,
   drawTiledKitchenBg,
   drawPixelBox,
   drawTimerBar,
@@ -50,6 +51,7 @@ export const tagliaMinigame = {
     const timeLimit = sharpKnife ? 11 : 9;
     return {
       dishId: config.dishId || 'bruschetta',
+      immersionLevel: normalizeImmersionLevel(config.immersionLevel),
       timeLimit,
       timeLeft: timeLimit,
       done: false,
@@ -205,16 +207,19 @@ export const tagliaMinigame = {
       ctx.fillRect(x1 + 22, loafY + 48, 8, 8);
     }
 
-    // Dotted cut lines
+    // Dotted cut lines (subtle/fading at higher immersionLevel)
+    const showLines = state.immersionLevel < 2 || state.timeLeft > state.timeLimit - 2.5;
     for (const c of state.cuts) {
       if (c.cut) continue;
       const isNext = c.index === state.activeCutIdx;
-      ctx.fillStyle = isNext ? P.GOLD_BRIGHT : P.CREAM;
-      for (let y = loafY - 12; y <= loafY + loafH + 10; y += 10) {
-        ctx.fillRect(c.x - 1, y, 3, 5);
+      if (showLines) {
+        ctx.fillStyle = isNext ? P.GOLD_BRIGHT : P.CREAM;
+        for (let y = loafY - 12; y <= loafY + loafH + 10; y += (state.immersionLevel === 1 ? 14 : 10)) {
+          ctx.fillRect(c.x - 1, y, 3, 5);
+        }
       }
-      if (isNext) {
-        // Downward arrow indicator
+      if (isNext && state.immersionLevel === 0) {
+        // Downward arrow indicator (guided mode only)
         ctx.fillStyle = P.GOLD_BRIGHT;
         ctx.fillRect(c.x - 5, loafY - 22, 11, 3);
         ctx.fillRect(c.x - 3, loafY - 19, 7, 3);

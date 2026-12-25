@@ -8,6 +8,7 @@ import {
   clamp,
   gradeFromScore,
   normalizeDt,
+  normalizeImmersionLevel,
   drawTiledKitchenBg,
   drawPixelBox,
   drawTimerBar,
@@ -36,6 +37,7 @@ export const spolveraMinigame = {
     const isCocoa = config.dishId === 'tiramisu';
     return {
       dishId: config.dishId || 'pasta',
+      immersionLevel: normalizeImmersionLevel(config.immersionLevel),
       isCocoa,
       timeLimit: 10,
       timeLeft: 10,

@@ -8,6 +8,7 @@ import {
   clamp,
   gradeFromScore,
   normalizeDt,
+  normalizeImmersionLevel,
   drawTiledKitchenBg,
   drawPixelBox,
   drawTimerBar,
@@ -35,8 +36,10 @@ export const giraMinigame = {
   },
 
   init(config = {}) {
+    const immersionLevel = normalizeImmersionLevel(config.immersionLevel);
     return {
       dishId: config.dishId || 'frittata',
+      immersionLevel,
       timeLimit: 11,
       timeLeft: 11,
       done: false,
@@ -45,9 +48,9 @@ export const giraMinigame = {
       flipScores: [],
       cursorPos: 0.1, // 0..1
       cursorDir: 1,
-      cursorSpeed: 1.05,
+      cursorSpeed: immersionLevel >= 2 ? 1.2 : 1.05,
       zoneCenter: 0.5,
-      zoneHalfWidth: 0.14,
+      zoneHalfWidth: immersionLevel >= 2 ? 0.12 : 0.14,
       panFlipAnim: 0, // 0..1 when flipping
       foodSpin: 0,
       shakeTimer: 0,

@@ -259,9 +259,154 @@ body {
 }
 
 #app.is-title #hud,
+#app.is-title #mode-bar,
 #app.is-title #order-bar,
-#app.is-title #kitchen-canvas {
+#app.is-title #kitchen-canvas,
+#app.is-title .immersion-panel {
   display: none !important;
+}
+
+#mode-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 6px 10px;
+}
+
+.mode-tab {
+  background: var(--cream-dark);
+  color: var(--espresso);
+  border: 2px solid var(--wood-dark);
+  padding: 6px 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mode-tab.active {
+  background: var(--terracotta);
+  color: var(--cream);
+  box-shadow: 0 2px 0 var(--wood-dark);
+}
+
+.immersion-panel {
+  padding: 18px;
+  min-height: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.immersion-panel.hidden {
+  display: none;
+}
+
+.immersion-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px dashed #c8a87e;
+  padding-bottom: 8px;
+}
+
+.stall-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.stall-item {
+  background: var(--cream-dark);
+  border: 2px solid var(--wood-dark);
+  padding: 10px 8px;
+  text-align: center;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.stall-item.picked {
+  background: #dce8c8;
+  border-color: var(--olive);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+
+.dialogue-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dialogue-btn {
+  text-align: left;
+  background: var(--cream-dark);
+  border: 2px solid var(--wood-dark);
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.dialogue-btn:hover:not(:disabled) {
+  background: #f9e3a1;
+}
+
+.dialogue-btn.correct {
+  background: #dce8c8;
+  border-color: var(--olive);
+}
+
+.dialogue-btn.wrong {
+  background: #f6d4cc;
+  border-color: var(--tomato);
+}
+
+.diario-slots {
+  min-height: 54px;
+  background: #fffdf7;
+  border: 3px dashed var(--wood-dark);
+  padding: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.diario-pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.word-tile {
+  background: #f9e3a1;
+  color: var(--espresso);
+  border: 2px solid var(--wood-dark);
+  box-shadow: 0 2px 0 var(--wood-dark);
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.word-tile.used {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.immersion-feedback {
+  background: #eef6e2;
+  border: 2px solid var(--olive);
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.immersion-feedback.error {
+  background: #fbe4de;
+  border-color: var(--tomato);
 }
 
 #app.is-title .passport-overlay {
@@ -398,8 +543,8 @@ body {
 
 .passport-stamps-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
 }
 
 .stamp-slot {

@@ -10,6 +10,19 @@ export const COOKING_GRADES = Object.freeze({
   PECCATO: 'peccato',
 });
 
+export const IMMERSION_LEVELS = Object.freeze({
+  GUIDED: 0,     // Full visual hints & arrows
+  SUBTLE: 1,     // Subtle hints
+  PRO_ITALIAN: 2, // Pro Italian-only fading guides
+});
+
+export function normalizeImmersionLevel(level) {
+  const n = Number(level);
+  if (!Number.isFinite(n) || n <= 0) return IMMERSION_LEVELS.GUIDED;
+  if (n >= 2) return IMMERSION_LEVELS.PRO_ITALIAN;
+  return IMMERSION_LEVELS.SUBTLE;
+}
+
 export const COOKING_PALETTE = Object.freeze({
   TERRACOTTA: '#c85a32',
   TERRACOTTA_DARK: '#8f391b',

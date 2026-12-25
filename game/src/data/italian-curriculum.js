@@ -19,30 +19,55 @@ export const VERB_GUIDE = Object.freeze({
     it: 'Taglia!',
     pronunciation: 'TA-glia',
     beginnerTag: Object.freeze({ en: 'Slice', yue: '切開' }),
+    advancedPrompt: Object.freeze({
+      it: 'Taglialo finemente senza fretta!',
+      en: 'Slice it finely without rushing!',
+      yue: '唔好急，將佢切得幼細均勻！',
+    }),
   }),
   [VERB_IDS.MESCOLA]: Object.freeze({
     id: VERB_IDS.MESCOLA,
     it: 'Mescola!',
     pronunciation: 'ME-sco-la',
     beginnerTag: Object.freeze({ en: 'Stir', yue: '攪拌' }),
+    advancedPrompt: Object.freeze({
+      it: 'Mescola pian piano finché non bolle!',
+      en: 'Stir gently until it simmers!',
+      yue: '慢慢拌勻，直到醬汁微微滾起！',
+    }),
   }),
   [VERB_IDS.GIRA]: Object.freeze({
     id: VERB_IDS.GIRA,
     it: 'Gira!',
     pronunciation: 'GI-ra',
     beginnerTag: Object.freeze({ en: 'Flip', yue: '反面' }),
+    advancedPrompt: Object.freeze({
+      it: 'Girala al momento giusto, quando è dorata!',
+      en: 'Flip it at the right moment, when golden!',
+      yue: '睇準金黃色嘅黃金時機反面！',
+    }),
   }),
   [VERB_IDS.VERSA]: Object.freeze({
     id: VERB_IDS.VERSA,
     it: 'Versa!',
     pronunciation: 'VER-sa',
     beginnerTag: Object.freeze({ en: 'Pour', yue: '斟倒' }),
+    advancedPrompt: Object.freeze({
+      it: 'Versalo con cura fino alla linea d’oro!',
+      en: 'Pour it carefully right to the golden line!',
+      yue: '小心斟倒，啱啱到金色刻度線！',
+    }),
   }),
   [VERB_IDS.SPOLVERA]: Object.freeze({
     id: VERB_IDS.SPOLVERA,
     it: 'Spolvera!',
     pronunciation: 'SPOL-ve-ra',
     beginnerTag: Object.freeze({ en: 'Sprinkle', yue: '撒上' }),
+    advancedPrompt: Object.freeze({
+      it: 'Spolvera in modo uniforme come uno chef!',
+      en: 'Dust evenly across every zone like a chef!',
+      yue: '好似大廚咁均勻灑滿每一個角落！',
+    }),
   }),
 });
 
@@ -770,6 +795,120 @@ const ORDER_TEMPLATES = Object.freeze({
       ]),
     }),
   ]),
+
+  // ── 8 NEW REGIONAL DISH ORDERS (24 TOTAL) ────────────────────
+  [DISH_IDS.BICERIN]: Object.freeze([
+    Object.freeze({
+      it: 'Buongiorno! Vorrei un bicerin torinese, per favore.',
+      clarifierIt: 'Caffè, cioccolata calda e crema di latte a strati!',
+      hintEn: 'Good morning! I would like a Turin bicerin, please.',
+      hintYue: '早晨！唔該我想要一杯都靈三層朱古力咖啡。',
+      vocabIds: Object.freeze(['buongiorno', 'vorrei', 'bicerin']),
+      glossTokens: Object.freeze([
+        Object.freeze({ it: 'Vorrei', en: 'I would like', yue: '我想要' }),
+        Object.freeze({ it: 'un bicerin', en: 'a bicerin', yue: '一杯三層朱古力咖啡' }),
+        Object.freeze({ it: 'torinese', en: 'Turin-style', yue: '都靈風味' }),
+      ]),
+    }),
+  ]),
+  [DISH_IDS.SPRITZ]: Object.freeze([
+    Object.freeze({
+      it: 'Buonasera! Uno Spritz veneziano con arancia, per favore.',
+      clarifierIt: 'Taglia l’arancia e versa lo Spritz frizzante!',
+      hintEn: 'Good evening! A Venetian Spritz with orange, please.',
+      hintYue: '晚上好！唔該要一杯配橙片嘅威尼斯氣泡特飲。',
+      vocabIds: Object.freeze(['buonasera', 'spritz', 'per_favore']),
+      glossTokens: Object.freeze([
+        Object.freeze({ it: 'Buonasera', en: 'Good evening', yue: '晚上好' }),
+        Object.freeze({ it: 'Uno Spritz', en: 'A Spritz', yue: '一杯氣泡特飲' }),
+        Object.freeze({ it: 'con arancia', en: 'with orange', yue: '配鮮橙' }),
+      ]),
+    }),
+  ]),
+  [DISH_IDS.ARANCINI]: Object.freeze([
+    Object.freeze({
+      it: 'Salve! Vorrei degli arancini siciliani caldi!',
+      clarifierIt: 'Arancini di riso croccanti: mescola e gira!',
+      hintEn: 'Hello! I would like some hot Sicilian arancini!',
+      hintYue: '你好！我想要熱辣辣嘅西西里炸飯糰！',
+      vocabIds: Object.freeze(['salve', 'vorrei', 'arancini']),
+      glossTokens: Object.freeze([
+        Object.freeze({ it: 'Vorrei', en: 'I would like', yue: '我想要' }),
+        Object.freeze({ it: 'arancini siciliani', en: 'Sicilian arancini', yue: '西西里炸飯糰' }),
+        Object.freeze({ it: 'caldi', en: 'hot', yue: '熱辣辣' }),
+      ]),
+    }),
+  ]),
+  [DISH_IDS.VITELLO_TONNATO]: Object.freeze([
+    Object.freeze({
+      it: 'Buonasera! Prendo un vitello tonnato, per favore.',
+      clarifierIt: 'Vitello sottile con salsa tonnata e capperi!',
+      hintEn: 'Good evening! I’ll have a vitello tonnato, please.',
+      hintYue: '晚上好！唔該我要一份吞拿魚醬小牛肉。',
+      vocabIds: Object.freeze(['buonasera', 'prendo', 'vitello_tonnato']),
+      glossTokens: Object.freeze([
+        Object.freeze({ it: 'Prendo', en: 'I’ll have', yue: '我要' }),
+        Object.freeze({ it: 'un vitello tonnato', en: 'a vitello tonnato', yue: '一份吞拿魚醬小牛肉' }),
+        Object.freeze({ it: 'per favore', en: 'please', yue: '唔該' }),
+      ]),
+    }),
+  ]),
+  [DISH_IDS.RIBOLLITA]: Object.freeze([
+    Object.freeze({
+      it: 'Buongiorno! Vorrei una ribollita toscana calda.',
+      clarifierIt: 'Zuppa di cavolo nero, fagioli e olio nuovo!',
+      hintEn: 'Good morning! I would like a warm Tuscan ribollita.',
+      hintYue: '早晨！我想要一碗熱騰騰嘅托斯卡納蔬菜麵包濃湯。',
+      vocabIds: Object.freeze(['buongiorno', 'vorrei', 'ribollita']),
+      glossTokens: Object.freeze([
+        Object.freeze({ it: 'Vorrei', en: 'I would like', yue: '我想要' }),
+        Object.freeze({ it: 'una ribollita', en: 'a ribollita soup', yue: '一碗蔬菜麵包濃湯' }),
+        Object.freeze({ it: 'toscana', en: 'Tuscan', yue: '托斯卡納式' }),
+      ]),
+    }),
+  ]),
+  [DISH_IDS.BISTECCA]: Object.freeze([
+    Object.freeze({
+      it: 'Buonasera! Vorrei una bistecca alla fiorentina!',
+      clarifierIt: 'Bistecca sulla griglia: gira e spolvera sale grosso!',
+      hintEn: 'Good evening! I would like a Florentine steak!',
+      hintYue: '晚上好！我想要一份佛羅倫斯炭烤大牛扒！',
+      vocabIds: Object.freeze(['buonasera', 'vorrei', 'bistecca']),
+      glossTokens: Object.freeze([
+        Object.freeze({ it: 'Vorrei', en: 'I would like', yue: '我想要' }),
+        Object.freeze({ it: 'una bistecca', en: 'a steak', yue: '一份牛扒' }),
+        Object.freeze({ it: 'alla fiorentina', en: 'Florentine-style', yue: '佛羅倫斯式' }),
+      ]),
+    }),
+  ]),
+  [DISH_IDS.CANTUCCI]: Object.freeze([
+    Object.freeze({
+      it: 'Salve! Mi dia dei cantucci alle mandorle, per favore.',
+      clarifierIt: 'Biscotti croccanti di Firenze: taglia e spolvera!',
+      hintEn: 'Hello! Give me some almond cantucci, please.',
+      hintYue: '你好！請俾我一份杏仁脆餅，唔該。',
+      vocabIds: Object.freeze(['mi_dia', 'cantucci', 'per_favore']),
+      glossTokens: Object.freeze([
+        Object.freeze({ it: 'Mi dia', en: 'Give me', yue: '請俾我' }),
+        Object.freeze({ it: 'dei cantucci', en: 'some cantucci', yue: '一份杏仁脆餅' }),
+        Object.freeze({ it: 'alle mandorle', en: 'with almonds', yue: '配杏仁' }),
+      ]),
+    }),
+  ]),
+  [DISH_IDS.GIANDUIOTTO]: Object.freeze([
+    Object.freeze({
+      it: 'Ciao! Vorrei un gianduiotto piemontese, per favore.',
+      clarifierIt: 'Cioccolato alle nocciole di Torino: mescola e spolvera!',
+      hintEn: 'Hi! I would like a Piedmontese gianduiotto, please.',
+      hintYue: '嗨！唔該我想要一份都靈榛子朱古力。',
+      vocabIds: Object.freeze(['vorrei', 'gianduiotto', 'per_favore']),
+      glossTokens: Object.freeze([
+        Object.freeze({ it: 'Vorrei', en: 'I would like', yue: '我想要' }),
+        Object.freeze({ it: 'un gianduiotto', en: 'a gianduiotto', yue: '一份榛子朱古力' }),
+        Object.freeze({ it: 'piemontese', en: 'Piedmontese', yue: '皮埃蒙特風味' }),
+      ]),
+    }),
+  ]),
 });
 
 // Deterministic hash PRNG (mulberry32)
@@ -1207,6 +1346,188 @@ export const QUADERNO_ENTRIES = Object.freeze([
       en: 'Polite phrase servers say when handing a finished dish to a customer.',
       yue: '侍應或檔主上菜時對客人講嘅禮貌用語。',
       it: 'Formula cortese usata quando si serve un piatto al cliente.',
+    }),
+  }),
+
+  // ── 8 NEW REGIONAL DISHES + 7 IMMERSION PHRASES (46 TOTAL) ───
+  Object.freeze({
+    id: 'bicerin',
+    it: 'Bicerin torinese',
+    en: 'Turin layered coffee & chocolate',
+    yue: '都靈三層朱古力咖啡',
+    category: 'dishes',
+    grammarNote: Object.freeze({
+      en: 'Piedmontese dialect for “little glass” — never stirred so you taste all 3 layers!',
+      yue: '皮埃蒙特方言指「小玻璃杯」，飲嘅時候唔好攪拌，一次過品嚐三層口感！',
+      it: 'Dal piemontese “bicchierino”: espresso, cioccolata calda e crema.',
+    }),
+  }),
+  Object.freeze({
+    id: 'spritz',
+    it: 'Spritz veneziano',
+    en: 'Venetian Spritz aperitivo',
+    yue: '威尼斯柑橘氣泡特飲',
+    category: 'dishes',
+    grammarNote: Object.freeze({
+      en: 'Uses “uno” (not “un”) because “Spritz” starts with s + consonant.',
+      yue: '因為「Spritz」以 s 加輔音開頭，不定冠詞要用「uno」。',
+      it: 'Si usa l’articolo “uno” davanti a s + consonante: uno Spritz.',
+    }),
+  }),
+  Object.freeze({
+    id: 'arancini',
+    it: 'Arancini siciliani',
+    en: 'Sicilian crispy rice balls',
+    yue: '西西里香脆炸飯糰',
+    category: 'dishes',
+    grammarNote: Object.freeze({
+      en: 'Means “little oranges” because of their golden color and round shape.',
+      yue: '意思係「小橙子」，因為炸到金黃色又圓碌碌好似橙！',
+      it: 'Chiamati così per la forma e il colore dorato simili a piccole arance.',
+    }),
+  }),
+  Object.freeze({
+    id: 'vitello_tonnato',
+    it: 'Vitello tonnato',
+    en: 'Sliced veal with tuna-caper sauce',
+    yue: '吞拿魚醬薄切小牛肉',
+    category: 'dishes',
+    grammarNote: Object.freeze({
+      en: 'Iconic chilled Piedmontese antipasto (“tonnato” = dressed with tuna sauce).',
+      yue: '皮埃蒙特經典冷盤前菜，「tonnato」意思係配吞拿魚醬。',
+      it: 'Antipasto piemontese classico servito fresco con salsa tonnata.',
+    }),
+  }),
+  Object.freeze({
+    id: 'ribollita',
+    it: 'Ribollita toscana',
+    en: 'Tuscan re-boiled bread & kale soup',
+    yue: '托斯卡納蔬菜麵包濃湯',
+    category: 'dishes',
+    grammarNote: Object.freeze({
+      en: 'Literally “reboiled” — tastes even richer the next day!',
+      yue: '字面意思係「再煮一次」，越煲越濃郁好味！',
+      it: 'Letteralmente “bollita due volte”: zuppa di cavolo nero, fagioli e pane.',
+    }),
+  }),
+  Object.freeze({
+    id: 'bistecca',
+    it: 'Bistecca alla fiorentina',
+    en: 'Florentine T-bone steak',
+    yue: '佛羅倫斯炭烤大牛扒',
+    category: 'dishes',
+    grammarNote: Object.freeze({
+      en: '“Alla fiorentina” = in the Florentine style. Traditionally grilled rare (“al sangue”).',
+      yue: '「Alla fiorentina」解佛羅倫斯式，傳統上食三成熟（al sangue）。',
+      it: 'Taglio alto di Chianina, cotta sulla brace viva.',
+    }),
+  }),
+  Object.freeze({
+    id: 'cantucci',
+    it: 'Cantucci alle mandorle',
+    en: 'Tuscan almond biscotti',
+    yue: '托斯卡納杏仁脆餅',
+    category: 'dishes',
+    grammarNote: Object.freeze({
+      en: 'Twice-baked almond cookies traditionally dipped in sweet Vin Santo wine.',
+      yue: '兩次烘烤嘅杏仁脆餅，傳統上會點托斯卡納甜酒一齊食。',
+      it: 'Biscotti secchi alle mandorle, perfetti col Vin Santo.',
+    }),
+  }),
+  Object.freeze({
+    id: 'gianduiotto',
+    it: 'Gianduiotto piemontese',
+    en: 'Turin hazelnut chocolate',
+    yue: '都靈榛子朱古力',
+    category: 'dishes',
+    grammarNote: Object.freeze({
+      en: 'Born in Turin in 1865 using local Piedmont hazelnuts and cocoa.',
+      yue: '1865 年誕生於都靈，用當地皮埃蒙特榛子同可可製成。',
+      it: 'Cioccolatino tipico di Torino a base di nocciole e cacao.',
+    }),
+  }),
+  Object.freeze({
+    id: 'un_etto',
+    it: 'Un etto di...',
+    en: '100 grams of...',
+    yue: '100 克……（市集必用）',
+    category: 'phrases',
+    grammarNote: Object.freeze({
+      en: 'Standard Italian deli weight unit: un etto (100g), due etti (200g).',
+      yue: '意大利熟食店標準重量單位：un etto（100克）、due etti（200克）。',
+      it: 'Unità di peso usata in salumeria: 1 etto = 100 grammi.',
+    }),
+  }),
+  Object.freeze({
+    id: 'quanto_costa',
+    it: 'Quanto costa?',
+    en: 'How much does it cost?',
+    yue: '請問幾錢？',
+    category: 'phrases',
+    grammarNote: Object.freeze({
+      en: 'Use “Quanto costa?” for one item and “Quanto costano?” for plural items.',
+      yue: '單數物品問「Quanto costa?」，複數物品問「Quanto costano?」。',
+      it: 'Singolare: “Quanto costa?”; plurale: “Quanto costano?”.',
+    }),
+  }),
+  Object.freeze({
+    id: 'basta_cosi',
+    it: 'Basta così, grazie!',
+    en: 'That’s enough / That’s all, thanks!',
+    yue: '夠喇，唔該！',
+    category: 'phrases',
+    grammarNote: Object.freeze({
+      en: 'Polite way to finish ordering at a market stall or stop someone pouring.',
+      yue: '喺市集買完嘢或者叫人唔使再加嗰陣最自然嘅講法。',
+      it: 'Espressione quotidiana per dire che non serve altro.',
+    }),
+  }),
+  Object.freeze({
+    id: 'sono_allergico',
+    it: 'Sono allergico/a a...',
+    en: 'I am allergic to...',
+    yue: '我對……過敏',
+    category: 'phrases',
+    grammarNote: Object.freeze({
+      en: '“Allergico” (m.) / “allergica” (f.) + “a” + allergen.',
+      yue: '男性講 allergico，女性講 allergica，後面加「a」同過敏原。',
+      it: 'Accordo di genere: allergico (m.) / allergica (f.).',
+    }),
+  }),
+  Object.freeze({
+    id: 'senza_glutine',
+    it: 'Senza glutine / lattosio',
+    en: 'Gluten-free / Lactose-free',
+    yue: '無麩質 / 無乳糖',
+    category: 'phrases',
+    grammarNote: Object.freeze({
+      en: '“Senza” (without) works for any ingredient: “senza sale”, “senza noci”.',
+      yue: '「Senza」（唔加/無）可以配任何食材：senza sale（走鹽）、senza noci（無堅果）。',
+      it: '“Senza” indica l’assenza di un ingrediente.',
+    }),
+  }),
+  Object.freeze({
+    id: 'il_conto',
+    it: 'Il conto, per favore.',
+    en: 'The bill, please.',
+    yue: '唔該埋單。',
+    category: 'phrases',
+    grammarNote: Object.freeze({
+      en: 'In Italy, waiters wait for you to ask for “il conto” — they never rush you!',
+      yue: '喺意大利侍應唔會主動遞單催你走，要自己講「Il conto, per favore」。',
+      it: 'In Italia il conto si chiede sempre al cameriere.',
+    }),
+  }),
+  Object.freeze({
+    id: 'da_portare_via',
+    it: 'Da portare via',
+    en: 'To go / Takeaway',
+    yue: '外賣帶走',
+    category: 'phrases',
+    grammarNote: Object.freeze({
+      en: 'Literally “to carry away” — used at bakeries, gelaterias, and cafés.',
+      yue: '字面意思係「帶走」，喺餅店、雪糕店同咖啡店都好常用。',
+      it: 'Formula usata per l’asporto in bar e pasticcerie.',
     }),
   }),
 ]);

@@ -3,6 +3,7 @@ import {
   EVENTS,
   FIXED_DT_MS,
   GRADES,
+  IMMERSION_MODES,
   LANGUAGES,
   PHASES,
 } from './engine/contract.js';
@@ -21,6 +22,16 @@ import {
   getRegion,
   isRegionUnlocked,
 } from './data/italy-tour.js';
+import {
+  DIARIO_PUZZLES,
+  MERCATO_SCENARIOS,
+  RISTORANTE_SCENARIOS,
+} from './data/immersion-modes.js';
+import {
+  createDiarioSession,
+  createMercatoSession,
+  createRistoranteSession,
+} from './cooking/immersion-engine.js';
 import { t } from './data/i18n.js';
 import { getMinigameById } from './cooking/registry.js';
 import { createKitchenRenderer } from './render/kitchen-renderer.js';
@@ -72,8 +83,20 @@ const overlaySkillTree = document.getElementById('overlay-skill-tree');
 const overlayItalyMap = document.getElementById('overlay-italy-map');
 const overlayGameover = document.getElementById('overlay-gameover');
 
+const orderBarEl = document.getElementById('order-bar');
+const panelMercato = document.getElementById('panel-mercato');
+const panelRistorante = document.getElementById('panel-ristorante');
+const panelDiario = document.getElementById('panel-diario');
+
 let selectedMapRegionId = 'roma';
 let selectedStartRegionId = 'roma';
+let currentMode = IMMERSION_MODES.CUCINA;
+let mercatoIdx = 0;
+let ristoranteIdx = 0;
+let diarioIdx = 0;
+let mercatoSession = null;
+let ristoranteSession = null;
+let diarioSession = null;
 
 const mgVerbBadge = document.getElementById('mg-verb-badge');
 const mgVerbGuide = document.getElementById('mg-verb-guide');
@@ -120,10 +143,13 @@ function startMinigameRuntime(state) {
   if (!mod) return;
 
   const recipe = getRecipe(meta.dishId);
+  const mastery = state.dishMastery?.[meta.dishId] || 0;
+  const immersionLevel = mastery >= 2 ? 2 : mastery === 1 ? 1 : 0;
   const mgState = mod.init({
     dishId: meta.dishId,
     day: state.day,
     seed: state.seed + state.timeElapsedMs,
+    immersionLevel,
   });
 
   activeMg = { mod, state: mgState, finishTimerMs: 0, completed: false };
@@ -143,8 +169,12 @@ function startMinigameRuntime(state) {
     }
   }
   mgDishName.textContent = recipe?.name?.it || meta.dishId;
+  const advPrompt =
+    immersionLevel >= 1 && verbInfo?.advancedPrompt
+      ? verbInfo.advancedPrompt[state.lang] || verbInfo.advancedPrompt.it
+      : null;
   mgPrompt.textContent =
-    mod.prompt?.[state.lang] || mod.prompt?.en || 'Complete the cooking step!';
+    advPrompt || mod.prompt?.[state.lang] || mod.prompt?.en || 'Complete the cooking step!';
   mgResultBanner.classList.add('hidden');
   mgResultBanner.textContent = '';
 
@@ -275,6 +305,16 @@ function syncUI(state) {
     renderPassportTitle(state);
   }
 
+  document.querySelectorAll('.mode-tab').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.mode === currentMode);
+  });
+  const isCucina = currentMode === IMMERSION_MODES.CUCINA;
+  if (kitchenCanvas) kitchenCanvas.style.display = isCucina ? 'block' : 'none';
+  if (orderBarEl) orderBarEl.style.display = isCucina ? 'flex' : 'none';
+  if (panelMercato) panelMercato.classList.toggle('hidden', currentMode !== IMMERSION_MODES.MERCATO);
+  if (panelRistorante) panelRistorante.classList.toggle('hidden', currentMode !== IMMERSION_MODES.RISTORANTE);
+  if (panelDiario) panelDiario.classList.toggle('hidden', currentMode !== IMMERSION_MODES.DIARIO);
+
   if (btnItalyMapLabel) {
     btnItalyMapLabel.textContent = t('hud.map', lang);
   }
@@ -348,6 +388,284 @@ function syncUI(state) {
     btnCookOrServe.textContent = `🍳 ${t('action.cook', lang)}`;
   }
 }
+
+function switchMode(mode) {
+  currentMode = mode;
+  const state = sim.getState();
+  if (mode === IMMERSION_MODES.MERCATO) {
+    if (!mercatoSession) mercatoSession = createMercatoSession(MERCATO_SCENARIOS[mercatoIdx % MERCATO_SCENARIOS.length]);
+    renderMercatoPanel(state);
+  } else if (mode === IMMERSION_MODES.RISTORANTE) {
+    if (!ristoranteSession) ristoranteSession = createRistoranteSession(RISTORANTE_SCENARIOS[ristoranteIdx % RISTORANTE_SCENARIOS.length]);
+    renderRistorantePanel(state);
+  } else if (mode === IMMERSION_MODES.DIARIO) {
+    if (!diarioSession) diarioSession = createDiarioSession(DIARIO_PUZZLES[diarioIdx % DIARIO_PUZZLES.length], state.seed + diarioIdx);
+    renderDiarioPanel(state);
+  }
+  syncUI(state);
+}
+
+function renderMercatoPanel(state) {
+  if (!panelMercato || !mercatoSession) return;
+  const lang = state.lang;
+  const ms = mercatoSession.getState();
+  const sc = ms.scenario;
+  const listGloss = sc.listGloss?.[lang] || sc.listGloss?.en || '';
+
+  panelMercato.innerHTML = `
+    <div class="immersion-header">
+      <div>
+        <h3>🛒 Al Mercato — ${sc.regionId.toUpperCase()}</h3>
+        <div class="italian-line">"${sc.listIt}" <button id="btn-m-speak" class="btn-chip">🔊</button></div>
+        <div class="hint-line">${listGloss}</div>
+      </div>
+      <span class="hud-pill gold">₤ ${state.lire}</span>
+    </div>
+    <div id="mercato-body"></div>
+  `;
+  panelMercato.querySelector('#btn-m-speak')?.addEventListener('click', () => {
+    sound.unlock();
+    speakItalian(sc.listIt, { rate: 0.85, interrupt: true });
+  });
+
+  const body = panelMercato.querySelector('#mercato-body');
+  if (ms.stage === 'shopping') {
+    const grid = document.createElement('div');
+    grid.className = 'stall-grid';
+    for (const item of sc.stallItems) {
+      const picked = ms.pickedIds.includes(item.id);
+      const btn = document.createElement('button');
+      btn.className = `stall-item ${picked ? 'picked' : ''}`;
+      const tr = lang === LANGUAGES.YUE ? item.yue : item.en;
+      btn.innerHTML = `<div style="font-size:22px">${item.icon || '🧺'}</div><div>${item.it}</div><div class="hint-line">${tr}</div>`;
+      btn.addEventListener('click', () => {
+        sound.unlock();
+        sound.play('click');
+        mercatoSession.toggleItem(item.id);
+        speakItalian(item.it, { rate: 0.9, interrupt: true });
+        renderMercatoPanel(sim.getState());
+      });
+      grid.appendChild(btn);
+    }
+    body.appendChild(grid);
+
+    const confirmBtn = document.createElement('button');
+    confirmBtn.className = 'btn-action primary';
+    confirmBtn.style.marginTop = '12px';
+    confirmBtn.textContent = '✓ Confirm Basket';
+    confirmBtn.addEventListener('click', () => {
+      const res = mercatoSession.confirmBasket();
+      sound.play(res.ok ? 'bene' : 'peccato');
+      if (res.ok && sc.dialoguePromptIt) speakItalian(sc.dialoguePromptIt, { rate: 0.85, interrupt: true });
+      renderMercatoPanel(sim.getState());
+    });
+    body.appendChild(confirmBtn);
+    if (ms.basketError) {
+      const err = document.createElement('div');
+      err.className = 'immersion-feedback error';
+      err.style.marginTop = '8px';
+      err.textContent = 'Check your Italian shopping list again!';
+      body.appendChild(err);
+    }
+  } else {
+    const dlgGloss = sc.dialogueGloss?.[lang] || sc.dialogueGloss?.en || '';
+    body.innerHTML = `
+      <div class="italian-line" style="margin-bottom:4px">Venditore: "${sc.dialoguePromptIt}"</div>
+      <div class="hint-line" style="margin-bottom:10px">${dlgGloss}</div>
+      <div class="dialogue-options" id="m-opts"></div>
+    `;
+    const optsEl = body.querySelector('#m-opts');
+    sc.options.forEach((opt, idx) => {
+      const btn = document.createElement('button');
+      btn.className = `dialogue-btn ${ms.done ? (opt.correct ? 'correct' : ms.chosenIndex === idx ? 'wrong' : '') : ''}`;
+      btn.disabled = ms.done;
+      const tr = lang === LANGUAGES.YUE ? opt.yue : opt.en;
+      btn.innerHTML = `<strong>${opt.it}</strong><br/><span class="hint-line">${tr}</span>`;
+      btn.addEventListener('click', () => {
+        const res = mercatoSession.chooseDialogue(idx);
+        sound.play(res.correct ? 'perfetto' : 'peccato');
+        speakItalian(opt.it, { rate: 0.88, interrupt: true });
+        if (res.correct && res.coinsEarned) state.lire += res.coinsEarned;
+        renderMercatoPanel(sim.getState());
+        syncUI(sim.getState());
+      });
+      optsEl.appendChild(btn);
+    });
+    if (ms.done) {
+      const fb = document.createElement('div');
+      fb.className = `immersion-feedback ${ms.correct ? '' : 'error'}`;
+      fb.style.marginTop = '10px';
+      fb.textContent = `${ms.feedback?.[lang] || ms.feedback?.en || ''} ${ms.correct ? `(+₤${ms.coinsEarned})` : ''}`;
+      body.appendChild(fb);
+      const nextBtn = document.createElement('button');
+      nextBtn.className = 'btn-action primary';
+      nextBtn.style.marginTop = '10px';
+      nextBtn.textContent = 'Next Market Stall →';
+      nextBtn.addEventListener('click', () => {
+        mercatoIdx = (mercatoIdx + 1) % MERCATO_SCENARIOS.length;
+        mercatoSession = createMercatoSession(MERCATO_SCENARIOS[mercatoIdx]);
+        renderMercatoPanel(sim.getState());
+      });
+      body.appendChild(nextBtn);
+    }
+  }
+}
+
+function renderRistorantePanel(state) {
+  if (!panelRistorante || !ristoranteSession) return;
+  const lang = state.lang;
+  const rs = ristoranteSession.getState();
+  const sc = rs.scenario;
+  const custGloss = sc.customerGloss?.[lang] || sc.customerGloss?.en || '';
+  const issue = sc.issueTag?.[lang] || sc.issueTag?.en || '';
+
+  panelRistorante.innerHTML = `
+    <div class="immersion-header">
+      <div>
+        <h3>🍽️ Al Ristorante — <span class="hud-pill">${issue}</span></h3>
+        <div class="italian-line">"${sc.customerLineIt}" <button id="btn-r-speak" class="btn-chip">🔊</button></div>
+        <div class="hint-line">${custGloss}</div>
+      </div>
+      <span class="hud-pill olive">★ ${state.reputation}</span>
+    </div>
+    <div class="dialogue-options" id="r-opts"></div>
+    <div id="r-footer"></div>
+  `;
+  panelRistorante.querySelector('#btn-r-speak')?.addEventListener('click', () => {
+    sound.unlock();
+    speakItalian(sc.customerLineIt, { rate: 0.85, interrupt: true });
+  });
+
+  const optsEl = panelRistorante.querySelector('#r-opts');
+  sc.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = `dialogue-btn ${rs.done ? (opt.correct ? 'correct' : rs.chosenIndex === idx ? 'wrong' : '') : ''}`;
+    btn.disabled = rs.done;
+    const tr = lang === LANGUAGES.YUE ? opt.yue : opt.en;
+    btn.innerHTML = `<strong>${opt.it}</strong><br/><span class="hint-line">${tr}</span>`;
+    btn.addEventListener('click', () => {
+      const res = ristoranteSession.chooseReply(idx);
+      sound.play(res.correct ? 'perfetto' : 'peccato');
+      speakItalian(opt.it, { rate: 0.88, interrupt: true });
+      if (res.correct && res.coinsEarned) state.lire += res.coinsEarned;
+      renderRistorantePanel(sim.getState());
+      syncUI(sim.getState());
+    });
+    optsEl.appendChild(btn);
+  });
+
+  if (rs.done) {
+    const footer = panelRistorante.querySelector('#r-footer');
+    footer.innerHTML = `
+      <div class="immersion-feedback ${rs.correct ? '' : 'error'}">
+        ${rs.feedback?.[lang] || rs.feedback?.en || ''} ${rs.correct ? `(+₤${rs.coinsEarned})` : ''}
+      </div>
+      <button id="btn-r-next" class="btn-action primary" style="margin-top:10px">Next Table →</button>
+    `;
+    footer.querySelector('#btn-r-next').addEventListener('click', () => {
+      ristoranteIdx = (ristoranteIdx + 1) % RISTORANTE_SCENARIOS.length;
+      ristoranteSession = createRistoranteSession(RISTORANTE_SCENARIOS[ristoranteIdx]);
+      renderRistorantePanel(sim.getState());
+    });
+  }
+}
+
+function renderDiarioPanel(state) {
+  if (!panelDiario || !diarioSession) return;
+  const lang = state.lang;
+  const ds = diarioSession.getState();
+  const pz = ds.puzzle;
+  const prompt = pz.promptGloss?.[lang] || pz.promptGloss?.en || '';
+
+  panelDiario.innerHTML = `
+    <div class="immersion-header">
+      <div>
+        <h3>📓 Il Diario — ${pz.regionId.toUpperCase()}</h3>
+        <div class="hint-line">${prompt}</div>
+      </div>
+      <span class="hud-pill gold">₤ ${state.lire}</span>
+    </div>
+    <div class="diario-slots" id="d-slots"></div>
+    <div class="diario-pool" id="d-pool"></div>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button id="btn-d-check" class="btn-action primary" ${ds.done ? 'disabled' : ''}>✓ Check Sentence</button>
+      <button id="btn-d-clear" class="btn-action" ${ds.done ? 'disabled' : ''}>↺ Clear</button>
+    </div>
+    <div id="d-footer"></div>
+  `;
+
+  const slotsEl = panelDiario.querySelector('#d-slots');
+  if (ds.placed.length === 0) {
+    slotsEl.innerHTML = '<span class="hint-line">Tap Italian word tiles below to assemble the sentence...</span>';
+  } else {
+    ds.placed.forEach((tile, slotIdx) => {
+      const b = document.createElement('button');
+      b.className = 'word-tile';
+      b.textContent = tile.text;
+      b.addEventListener('click', () => {
+        if (ds.done) return;
+        diarioSession.removePlaced(slotIdx);
+        renderDiarioPanel(sim.getState());
+      });
+      slotsEl.appendChild(b);
+    });
+  }
+
+  const poolEl = panelDiario.querySelector('#d-pool');
+  ds.pool.forEach((tile, tileIdx) => {
+    const b = document.createElement('button');
+    b.className = `word-tile ${tile.used ? 'used' : ''}`;
+    b.disabled = tile.used || ds.done;
+    b.textContent = tile.text;
+    b.addEventListener('click', () => {
+      sound.unlock();
+      sound.play('click');
+      diarioSession.pickTile(tileIdx);
+      speakItalian(tile.text, { rate: 0.92, interrupt: true });
+      renderDiarioPanel(sim.getState());
+    });
+    poolEl.appendChild(b);
+  });
+
+  panelDiario.querySelector('#btn-d-clear').addEventListener('click', () => {
+    diarioSession.clear();
+    renderDiarioPanel(sim.getState());
+  });
+  panelDiario.querySelector('#btn-d-check').addEventListener('click', () => {
+    const res = diarioSession.checkAnswer();
+    sound.play(res.correct ? 'perfetto' : 'peccato');
+    if (res.correct) {
+      speakItalian(pz.sentenceIt, { rate: 0.85, interrupt: true });
+      if (res.coinsEarned) state.lire += res.coinsEarned;
+    }
+    renderDiarioPanel(sim.getState());
+    syncUI(sim.getState());
+  });
+
+  if (ds.checked) {
+    const footer = panelDiario.querySelector('#d-footer');
+    const note = pz.grammarNote?.[lang] || pz.grammarNote?.en || '';
+    footer.innerHTML = `
+      <div class="immersion-feedback ${ds.correct ? '' : 'error'}">
+        <strong>${ds.correct ? `Perfetto! "${pz.sentenceIt}" (+₤${ds.coinsEarned})` : 'Try adjusting the word order!'}</strong>
+        ${note ? `<div style="margin-top:4px">💡 ${note}</div>` : ''}
+      </div>
+      ${ds.done ? '<button id="btn-d-next" class="btn-action primary" style="margin-top:10px">Next Diary Entry →</button>' : ''}
+    `;
+    footer.querySelector('#btn-d-next')?.addEventListener('click', () => {
+      diarioIdx = (diarioIdx + 1) % DIARIO_PUZZLES.length;
+      diarioSession = createDiarioSession(DIARIO_PUZZLES[diarioIdx], state.seed + diarioIdx);
+      renderDiarioPanel(sim.getState());
+    });
+  }
+}
+
+document.querySelectorAll('.mode-tab').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    sound.unlock();
+    switchMode(btn.dataset.mode);
+  });
+});
 
 function renderPassportTitle(state) {
   const lang = state.lang;

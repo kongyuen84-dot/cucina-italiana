@@ -8,6 +8,7 @@ import {
   clamp,
   gradeFromScore,
   normalizeDt,
+  normalizeImmersionLevel,
   drawTiledKitchenBg,
   drawPixelBox,
   drawTimerBar,
@@ -36,6 +37,7 @@ export const mescolaMinigame = {
   init(config = {}) {
     return {
       dishId: config.dishId || 'pasta',
+      immersionLevel: normalizeImmersionLevel(config.immersionLevel),
       timeLimit: 10,
       timeLeft: 10,
       done: false,

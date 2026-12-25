@@ -26,27 +26,42 @@ export const DISH_CATEGORIES = Object.freeze({
   DOLCI: 'dolci',
 });
 
+export const IMMERSION_MODES = Object.freeze({
+  MERCATO: 'mercato',
+  CUCINA: 'cucina',
+  RISTORANTE: 'ristorante',
+  DIARIO: 'diario',
+});
+
 export const DISH_IDS = Object.freeze({
   // Bevande
   ESPRESSO: 'espresso',
   CAPPUCCINO: 'cappuccino',
   SPREMUTA: 'spremuta',
   AFFOGATO: 'affogato',
+  BICERIN: 'bicerin',
+  SPRITZ: 'spritz',
   // Antipasti
   BRUSCHETTA: 'bruschetta',
   CAPRESE: 'caprese',
   TAGLIERE: 'tagliere',
   FOCACCIA: 'focaccia',
+  ARANCINI: 'arancini',
+  VITELLO_TONNATO: 'vitello_tonnato',
   // Primi / Secondi
   FRITTATA: 'frittata',
   PASTA: 'pasta',
   CARBONARA: 'carbonara',
   RISOTTO: 'risotto',
+  RIBOLLITA: 'ribollita',
+  BISTECCA: 'bistecca',
   // Dolci
   TIRAMISU: 'tiramisu',
   PANNA_COTTA: 'panna_cotta',
   CANNOLI: 'cannoli',
   GELATO: 'gelato',
+  CANTUCCI: 'cantucci',
+  GIANDUIOTTO: 'gianduiotto',
 });
 
 export const DISH_LIST = Object.freeze([
@@ -54,18 +69,26 @@ export const DISH_LIST = Object.freeze([
   DISH_IDS.CAPPUCCINO,
   DISH_IDS.SPREMUTA,
   DISH_IDS.AFFOGATO,
+  DISH_IDS.BICERIN,
+  DISH_IDS.SPRITZ,
   DISH_IDS.BRUSCHETTA,
   DISH_IDS.CAPRESE,
   DISH_IDS.TAGLIERE,
   DISH_IDS.FOCACCIA,
+  DISH_IDS.ARANCINI,
+  DISH_IDS.VITELLO_TONNATO,
   DISH_IDS.FRITTATA,
   DISH_IDS.PASTA,
   DISH_IDS.CARBONARA,
   DISH_IDS.RISOTTO,
+  DISH_IDS.RIBOLLITA,
+  DISH_IDS.BISTECCA,
   DISH_IDS.TIRAMISU,
   DISH_IDS.PANNA_COTTA,
   DISH_IDS.CANNOLI,
   DISH_IDS.GELATO,
+  DISH_IDS.CANTUCCI,
+  DISH_IDS.GIANDUIOTTO,
 ]);
 
 export const VERB_IDS = Object.freeze({

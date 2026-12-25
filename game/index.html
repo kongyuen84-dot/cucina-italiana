@@ -34,6 +34,13 @@
       </div>
     </header>
 
+    <nav id="mode-bar" class="pixel-panel" aria-label="Immersion Stages">
+      <button class="mode-tab" data-mode="mercato">🛒 <span id="mode-label-mercato">Al Mercato</span></button>
+      <button class="mode-tab active" data-mode="cucina">🍳 <span id="mode-label-cucina">In Cucina</span></button>
+      <button class="mode-tab" data-mode="ristorante">🍽️ <span id="mode-label-ristorante">Al Ristorante</span></button>
+      <button class="mode-tab" data-mode="diario">📓 <span id="mode-label-diario">Il Diario</span></button>
+    </nav>
+
     <main id="stage-wrap">
       <canvas id="kitchen-canvas" width="960" height="600" aria-label="Italian Kitchen Workbench"></canvas>
 
@@ -52,6 +59,11 @@
           <button id="btn-cook-or-serve" class="btn-action primary">🍳 Cook</button>
         </div>
       </div>
+
+      <!-- Immersion Stage Panels (Al Mercato / Al Ristorante / Il Diario) -->
+      <section id="panel-mercato" class="immersion-panel pixel-panel hidden"></section>
+      <section id="panel-ristorante" class="immersion-panel pixel-panel hidden"></section>
+      <section id="panel-diario" class="immersion-panel pixel-panel hidden"></section>
 
       <!-- Title Overlay: Passaporto Gastronomico -->
       <section id="overlay-title" class="overlay passport-overlay">
@@ -79,7 +91,7 @@
               <div class="passport-stamps-block">
                 <div class="passport-stamps-header">
                   <span id="passport-stamps-heading">City Stamps</span>
-                  <span id="passport-stamps-ratio" class="hud-pill olive">0 / 6</span>
+                  <span id="passport-stamps-ratio" class="hud-pill olive">0 / 8</span>
                 </div>
                 <div id="passport-stamps-grid" class="passport-stamps-grid"></div>
               </div>
@@ -107,7 +119,7 @@
               </div>
 
               <div class="passport-footer">
-                <span id="passport-recipes-count" class="hud-pill gold">2/16 Recipes</span>
+                <span id="passport-recipes-count" class="hud-pill gold">2/24 Recipes</span>
                 <button id="btn-title-quaderno" class="btn-chip">📖 Quaderno</button>
               </div>
             </div>
@@ -179,7 +191,7 @@
           <div class="minigame-header">
             <div>
               <h2 id="italy-map-title">🇮🇹 Giro d'Italia in Cucina</h2>
-              <span id="italy-map-stamps" class="hud-pill olive">0 / 6 Stamps</span>
+              <span id="italy-map-stamps" class="hud-pill olive">0 / 8 Stamps</span>
             </div>
             <button id="btn-close-italy-map" class="btn-chip">✕ Close</button>
           </div>

@@ -8,6 +8,7 @@ import {
   clamp,
   gradeFromScore,
   normalizeDt,
+  normalizeImmersionLevel,
   drawTiledKitchenBg,
   drawPixelBox,
   drawTimerBar,
@@ -36,6 +37,7 @@ export const versaMinigame = {
     const isOil = config.dishId === 'bruschetta' || config.dishId === 'pasta';
     return {
       dishId: config.dishId || 'espresso',
+      immersionLevel: normalizeImmersionLevel(config.immersionLevel),
       isOil,
       timeLimit: 10,
       timeLeft: 10,
@@ -173,17 +175,19 @@ export const versaMinigame = {
       ctx.fillRect(cupX + 4, ly, cupW - 8, Math.min(8, fillH));
     }
 
-    // Golden target line across cup
+    // Golden target line across cup (fades after 2.5s in pro Italian immersion mode)
     const targetY = cupY + cupH - 4 - Math.round(state.targetLevel * (cupH - 8));
-    ctx.fillStyle = P.GOLD_BRIGHT;
-    for (let x = cupX - 10; x <= cupX + cupW + 6; x += 10) {
-      ctx.fillRect(x, targetY - 1, 6, 3);
-    }
-    if (ctx.fillText) {
-      ctx.font = 'bold 11px monospace';
-      ctx.textAlign = 'left';
-      ctx.fillStyle = P.GOLD_DARK;
-      ctx.fillText('TARGET', cupX + cupW + 26, targetY + 4);
+    if (state.immersionLevel < 2 || state.timeLeft > state.timeLimit - 2.5) {
+      ctx.fillStyle = P.GOLD_BRIGHT;
+      for (let x = cupX - 10; x <= cupX + cupW + 6; x += 10) {
+        ctx.fillRect(x, targetY - 1, 6, 3);
+      }
+      if (ctx.fillText && state.immersionLevel === 0) {
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = P.GOLD_DARK;
+        ctx.fillText('TARGET', cupX + cupW + 26, targetY + 4);
+      }
     }
 
     drawParticles(ctx, state.particles);
