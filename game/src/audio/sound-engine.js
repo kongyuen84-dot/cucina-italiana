@@ -184,6 +184,13 @@ export function createSoundEngine() {
     }
   }
 
+  const ACCORDION_CHORDS = [
+    [261.63, 329.63, 392.0], // C major
+    [293.66, 349.23, 440.0], // Dm
+    [246.94, 293.66, 392.0], // G/B
+    [261.63, 329.63, 392.0], // C major
+  ];
+
   function startBgm() {
     if (bgmTimer !== null || typeof setInterval === 'undefined') return;
     bgmTimer = setInterval(() => {
@@ -193,10 +200,19 @@ export function createSoundEngine() {
       const idx = bgmStep % MELODY_NOTES.length;
       const melody = MELODY_NOTES[idx];
       const bass = BASS_NOTES[idx];
-      // Soft plucked mandolin + warm guitar bass
-      playTone(melody, 0.16, 'triangle', 0.032, 0);
-      playTone(melody * 2, 0.08, 'sine', 0.012, 0.05);
-      playTone(bass, 0.24, 'sine', 0.04, 0);
+      // Italian Plaza Chamber Ensemble:
+      // 1. Bright mandolin pluck + octave shimmer
+      playTone(melody, 0.17, 'triangle', 0.032, 0);
+      playTone(melody * 2, 0.09, 'sine', 0.012, 0.05);
+      // 2. Warm pizzicato double bass
+      playTone(bass, 0.25, 'sine', 0.042, 0);
+      // 3. Gentle accordion triad pad on bar downbeats
+      if (idx % 4 === 0) {
+        const chord = ACCORDION_CHORDS[Math.floor(idx / 4) % ACCORDION_CHORDS.length];
+        for (const freq of chord) {
+          playTone(freq, 0.62, 'sine', 0.011, 0.02);
+        }
+      }
       bgmStep += 1;
     }, 340);
   }

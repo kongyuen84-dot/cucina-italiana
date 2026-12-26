@@ -376,6 +376,34 @@ export function createKitchenRenderer(canvas, opts = {}) {
       ctx.textAlign = 'center';
       ctx.fillText(plateText, W / 2, plateY + 17);
     }
+
+    // Warm glowing overhead piazza string lights draped under the awning
+    ctx.save();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(0, 42);
+    for (let sx = 0; sx < W; sx += 160) {
+      ctx.quadraticCurveTo(sx + 80, 58, sx + 160, 42);
+    }
+    ctx.stroke();
+    const glowPulse = 0.78 + 0.22 * Math.sin(timeMs / 480);
+    for (let bx = 40; bx < W; bx += 80) {
+      const sag = Math.sin(((bx % 160) / 160) * Math.PI) * 12;
+      const by = 46 + sag;
+      ctx.fillStyle = `rgba(255, 224, 120, ${(0.28 * glowPulse).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(bx, by, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff3b0';
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(bx, by, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   function drawBacksplashAndRibbon(state, timeMs) {
@@ -384,6 +412,33 @@ export function createKitchenRenderer(canvas, opts = {}) {
     ctx.fillRect(0, 242, W, 12);
     ctx.fillStyle = '#c48552';
     ctx.fillRect(0, 244, W, 6);
+
+    // Potted terracotta basil herbs on left & right windowsill corners
+    for (const px of [18, W - 18]) {
+      ctx.save();
+      ctx.translate(px, 238);
+      // Leaves
+      ctx.fillStyle = '#5d9b44';
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(-6, -14, 7, 4, -0.5, 0, Math.PI * 2);
+      ctx.ellipse(6, -14, 7, 4, 0.5, 0, Math.PI * 2);
+      ctx.ellipse(0, -19, 6, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Terracotta pot
+      ctx.fillStyle = PALETTE.TERRACOTTA;
+      ctx.beginPath();
+      ctx.moveTo(-10, -10);
+      ctx.lineTo(10, -10);
+      ctx.lineTo(7, 4);
+      ctx.lineTo(-7, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Majolica ceramic tile backsplash (y: 254..356)
     const tile = 26;
@@ -562,7 +617,7 @@ export function createKitchenRenderer(canvas, opts = {}) {
   }
 
   function drawWorkbench(state, timeMs, hoveredId) {
-    // Warm butcher-block wooden counter
+    // Warm butcher-block wooden counter with weathered woodgrain & nail accents
     ctx.fillStyle = '#b87642';
     ctx.fillRect(0, 356, W, H - 356);
     ctx.fillStyle = '#d4945e';
@@ -571,9 +626,16 @@ export function createKitchenRenderer(canvas, opts = {}) {
     ctx.fillRect(0, 366, W, 3);
     ctx.fillStyle = PALETTE.WOOD_DARK;
     ctx.fillRect(0, 578, W, 22);
-    for (let y = 420; y < 578; y += 52) {
-      ctx.fillStyle = 'rgba(47, 26, 16, 0.14)';
-      ctx.fillRect(0, y, W, 2);
+    for (let y = 418; y < 578; y += 52) {
+      ctx.fillStyle = 'rgba(47, 26, 16, 0.16)';
+      ctx.fillRect(0, y, W, 2.5);
+      // Subtle wood plank nail dots
+      ctx.fillStyle = 'rgba(47, 26, 16, 0.35)';
+      for (const nx of [16, 184, 346, 508, 670, 834, 944]) {
+        ctx.beginPath();
+        ctx.arc(nx, y + 10, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     const selected = getSelectedOrder(state);

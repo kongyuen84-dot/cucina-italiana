@@ -70,11 +70,15 @@ const ARCHETYPE_STYLES = {
     hair: '#4a2e1d',
   },
   vendor: {
-    skin: '#f7caa4',
-    skinShadow: '#dfa478',
-    shirt: '#2f7d4a',
-    accent: '#fff6e0',
-    hair: '#4d3020',
+    skin: '#ebb98c',
+    skinShadow: '#cf9668',
+    shirt: '#fff6e0',
+    accent: '#c84b31',
+    apron: '#4e7338',
+    hair: '#5a4a42',
+    greyHair: '#c7beb4',
+    cap: '#7a5234',
+    capDark: '#573820',
   },
 };
 
@@ -127,13 +131,55 @@ export function drawCartoonCharacter(ctx, archetype = 'nonna', x = 0, y = 0, sca
 
   // Archetype torso details
   if (archetype === 'vendor') {
-    // Striped market apron
-    ctx.fillStyle = style.accent;
-    ctx.fillRect(-16, 20, 8, 25);
-    ctx.fillRect(8, 20, 8, 25);
+    // Zio Marco: cream rolled-sleeve shirt, olive-green market apron with pocket, bright terracotta neckerchief
+    ctx.fillStyle = style.apron || '#4e7338';
+    drawRoundedRectPath(ctx, -21, 20, 42, 26, 5);
+    ctx.fill();
     ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(-20, 20, 40, 25);
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    // Apron front pocket
+    ctx.fillStyle = '#3f5f2d';
+    drawRoundedRectPath(ctx, -11, 29, 22, 12, 3);
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    // Bright terracotta-red neckerchief (fazzoletto)
+    ctx.fillStyle = style.accent;
+    ctx.beginPath();
+    ctx.moveTo(-14, 13);
+    ctx.lineTo(14, 13);
+    ctx.lineTo(0, 27);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    // Expressive animated right hand (Italian gesture 🤌 on happy/delighted, wave-off on shake)
+    const handWave = mood === 'shake'
+      ? Math.sin(timeMs / 65) * 9
+      : (mood === 'happy' || mood === 'delighted' || talking)
+        ? Math.sin(timeMs / 160) * 5
+        : Math.sin(timeMs / 500) * 2;
+    ctx.save();
+    ctx.translate(33, 24 + handWave);
+    ctx.rotate(mood === 'shake' ? Math.sin(timeMs / 65) * 0.35 : -0.25);
+    ctx.fillStyle = style.skin;
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 7, 8.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Pinched fingers upward (🤌)
+    ctx.beginPath();
+    ctx.moveTo(-4, -5);
+    ctx.lineTo(0, -13);
+    ctx.lineTo(4, -5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
   } else if (archetype === 'chef') {
     // Red neckerchief + buttons
     ctx.fillStyle = style.accent;
@@ -270,19 +316,38 @@ export function drawCartoonCharacter(ctx, archetype = 'nonna', x = 0, y = 0, sca
     ctx.fillStyle = '#d63e2a';
     ctx.fillRect(-18, -38, 36, 4);
   } else if (archetype === 'vendor') {
-    // Friendly Italian market flat cap
-    ctx.fillStyle = '#2f7d4a';
+    // Salt-and-pepper curly hair tufts peeking from sides
+    ctx.fillStyle = style.greyHair || '#c7beb4';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.ellipse(0, -34, 26, 11, 0, Math.PI, 0);
+    ctx.arc(-24, -22, 6, 0, Math.PI * 2);
+    ctx.arc(24, -22, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Vintage brown tweed Italian flat cap (coppola)
+    ctx.fillStyle = style.cap || '#7a5234';
+    ctx.beginPath();
+    ctx.ellipse(0, -35, 28, 12, 0, Math.PI, 0);
     ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 2.6;
     ctx.stroke();
-    ctx.fillStyle = '#1f5432';
+    // Tweed seam accent
+    ctx.strokeStyle = style.capDark || '#573820';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.ellipse(6, -33, 22, 4.5, 0, 0, Math.PI * 2);
+    ctx.moveTo(0, -47);
+    ctx.lineTo(0, -35);
+    ctx.stroke();
+    // Cap visor
+    ctx.fillStyle = style.capDark || '#573820';
+    ctx.beginPath();
+    ctx.ellipse(7, -33, 23, 4.8, 0.05, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.4;
     ctx.stroke();
   } else {
     // Studente tousled hair
@@ -363,8 +428,38 @@ export function drawCartoonCharacter(ctx, archetype = 'nonna', x = 0, y = 0, sca
     ctx.stroke();
   }
 
-  // Mustache for signore / chef / vendor
-  if (archetype === 'signore' || archetype === 'chef' || archetype === 'vendor') {
+  // Mustache for signore / chef / vendor (Zio Marco's big curling handlebar baffi wiggles!)
+  if (archetype === 'vendor') {
+    const wiggle = (talking || mood === 'happy' || mood === 'delighted') ? Math.sin(timeMs / 90) * 0.14 : 0;
+    ctx.save();
+    ctx.translate(0, -4);
+    ctx.fillStyle = style.hair;
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.2;
+    // Left curling handlebar
+    ctx.save();
+    ctx.rotate(-wiggle);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-8, -4, -18, 2, -21, -5);
+    ctx.bezierCurveTo(-18, 7, -6, 6, 0, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    // Right curling handlebar
+    ctx.save();
+    ctx.rotate(wiggle);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(8, -4, 18, 2, 21, -5);
+    ctx.bezierCurveTo(18, 7, 6, 6, 0, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    ctx.restore();
+  } else if (archetype === 'signore' || archetype === 'chef') {
     ctx.fillStyle = style.hair;
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 1.8;
@@ -526,6 +621,250 @@ export function drawCartoonDish(ctx, dishId, x = 0, y = 0, radius = 24) {
     ctx.beginPath();
     ctx.ellipse(-radius * 0.22, -radius * 0.22, radius * 0.12, radius * 0.06, -0.6, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+export function drawCartoonProduce(ctx, itemId = '', x = 0, y = 0, scale = 1) {
+  if (!ctx) return;
+  const key = String(itemId || '').toLowerCase();
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // Soft ground shadow
+  ctx.fillStyle = 'rgba(47, 26, 16, 0.16)';
+  ctx.beginPath();
+  ctx.ellipse(0, 17, 18, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (key.includes('pomodor')) {
+    // Glossy vine-ripened tomato
+    ctx.beginPath();
+    ctx.arc(0, 2, 16, 0, Math.PI * 2);
+    ctx.fillStyle = '#e03e2d';
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    // Green calyx star
+    ctx.fillStyle = '#4e8a36';
+    ctx.beginPath();
+    ctx.moveTo(-8, -11);
+    ctx.lineTo(0, -16);
+    ctx.lineTo(8, -11);
+    ctx.lineTo(0, -7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Glossy highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.68)';
+    ctx.beginPath();
+    ctx.ellipse(-6, -4, 4.5, 2.5, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (key.includes('formagg') || key.includes('parmig')) {
+    // Golden Parmigiano cheese wedge
+    ctx.beginPath();
+    ctx.moveTo(-18, 12);
+    ctx.lineTo(18, 12);
+    ctx.lineTo(14, -12);
+    ctx.lineTo(-16, -2);
+    ctx.closePath();
+    ctx.fillStyle = '#f5c84c';
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    // Cheese holes
+    ctx.fillStyle = '#d99e26';
+    ctx.beginPath();
+    ctx.arc(-4, 4, 3.2, 0, Math.PI * 2);
+    ctx.arc(7, 1, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (key.includes('pane')) {
+    // Crusty Italian ciabatta loaf
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 20, 12, -0.1, 0, Math.PI * 2);
+    ctx.fillStyle = '#d9934c';
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    ctx.strokeStyle = '#f5d293';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-10, -4);
+    ctx.lineTo(-4, 4);
+    ctx.moveTo(0, -5);
+    ctx.lineTo(6, 3);
+    ctx.stroke();
+  } else if (key.includes('uov')) {
+    // Pair of farm-fresh eggs
+    for (const [ex, ey] of [[-7, 2], [7, 4]]) {
+      ctx.beginPath();
+      ctx.ellipse(ex, ey, 9.5, 12.5, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff5e0';
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.beginPath();
+      ctx.ellipse(ex - 3, ey - 4, 2.5, 4, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (key.includes('basil')) {
+    // Lush basil leaves
+    ctx.fillStyle = '#569c3c';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.4;
+    for (const [lx, ly, rot] of [[-9, 2, -0.5], [9, 2, 0.5], [0, -6, 0]]) {
+      ctx.save();
+      ctx.translate(lx, ly);
+      ctx.rotate(rot);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 10, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else if (key.includes('limon')) {
+    // Bright Amalfi lemon
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 18, 12, -0.15, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffe047';
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath();
+    ctx.ellipse(-6, -3, 5, 2.2, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (key.includes('aranc')) {
+    // Sicilian blood orange
+    ctx.beginPath();
+    ctx.arc(0, 2, 15.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#ff8c2b';
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    ctx.fillStyle = '#569c3c';
+    ctx.beginPath();
+    ctx.ellipse(6, -13, 7, 3.5, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (key.includes('olio')) {
+    // Olive oil glass bottle
+    drawRoundedRectPath(ctx, -10, -4, 20, 20, 6);
+    ctx.fillStyle = '#c5b832';
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    drawRoundedRectPath(ctx, -4, -17, 8, 14, 2);
+    ctx.fillStyle = '#dce8c5';
+    ctx.fill();
+    ctx.stroke();
+  } else if (key.includes('agli')) {
+    // Garlic bulb
+    ctx.fillStyle = '#f8f1e5';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(-6, 4, 9, 0, Math.PI * 2);
+    ctx.arc(6, 4, 9, 0, Math.PI * 2);
+    ctx.arc(0, 0, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (key.includes('fungh')) {
+    // Porcini mushroom
+    drawRoundedRectPath(ctx, -6, 0, 12, 15, 4);
+    ctx.fillStyle = '#f3e5cf';
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 1, 16, Math.PI, 0);
+    ctx.closePath();
+    ctx.fillStyle = '#9c6239';
+    ctx.fill();
+    ctx.stroke();
+  } else if (key.includes('farin') || key.includes('zuccher')) {
+    // Rustic flour/sugar sack
+    drawRoundedRectPath(ctx, -14, -8, 28, 24, 8);
+    ctx.fillStyle = '#f7eedc';
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.strokeStyle = '#c84b31';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-10, -8);
+    ctx.lineTo(10, -8);
+    ctx.stroke();
+  } else if (key.includes('mozzarell') || key.includes('mascarpon')) {
+    // Creamy fresh mozzarella / mascarpone
+    ctx.beginPath();
+    ctx.arc(0, 2, 15, 0, Math.PI * 2);
+    ctx.fillStyle = '#fffdf8';
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(220, 235, 255, 0.45)';
+    ctx.beginPath();
+    ctx.arc(4, 6, 9, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (key.includes('prosciutt')) {
+    // Cured prosciutto slices
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 18, 11, -0.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#d96b6b';
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.strokeStyle = '#fff3e6';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-10, -2);
+    ctx.quadraticCurveTo(0, 4, 10, -1);
+    ctx.stroke();
+  } else if (key.includes('caff') || key.includes('caca')) {
+    // Roasted coffee beans / cocoa tin
+    drawRoundedRectPath(ctx, -13, -12, 26, 28, 6);
+    ctx.fillStyle = '#6b3e1f';
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.fillStyle = '#f5c242';
+    ctx.fillRect(-11, -2, 22, 8);
+  } else {
+    // Default charming fresh produce crate/basket icon
+    drawRoundedRectPath(ctx, -16, -2, 32, 18, 5);
+    ctx.fillStyle = '#c48552';
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.fillStyle = '#e03e2d';
+    ctx.beginPath();
+    ctx.arc(-6, -5, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#569c3c';
+    ctx.beginPath();
+    ctx.arc(6, -5, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
   }
 
   ctx.restore();

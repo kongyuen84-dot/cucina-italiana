@@ -1,5 +1,5 @@
 import { getRegion } from '../data/italy-tour.js';
-import { drawCartoonCharacter } from './cartoon-art.js';
+import { drawCartoonCharacter, drawCartoonProduce } from './cartoon-art.js';
 import { createVfxEngine } from './vfx-engine.js';
 
 export const MERCATO_W = 640;
@@ -59,6 +59,62 @@ export function createMercatoRenderer(canvas, opts = {}) {
     );
   }
 
+  function drawPiazzaBackdrop(theme) {
+    // Sunlit sky & warm stucco wall
+    const grad = ctx.createLinearGradient(0, 0, 0, MERCATO_H);
+    grad.addColorStop(0, theme.skyTop);
+    grad.addColorStop(0.38, theme.skyBot);
+    grad.addColorStop(0.39, '#f5e4c6');
+    grad.addColorStop(1, '#dfc090');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, MERCATO_W, MERCATO_H);
+
+    // Distant Tuscan cypress silhouettes on horizon
+    ctx.fillStyle = 'rgba(72, 102, 58, 0.35)';
+    for (const cx of [54, 86, 468, 594, 616]) {
+      ctx.beginPath();
+      ctx.ellipse(cx, 118, 7, 28, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Sunlit Italian piazza stone arches in background
+    ctx.strokeStyle = 'rgba(138, 94, 58, 0.28)';
+    ctx.lineWidth = 4;
+    for (let ax = 48; ax < MERCATO_W; ax += 112) {
+      ctx.beginPath();
+      ctx.arc(ax, 128, 36, Math.PI, 0);
+      ctx.stroke();
+    }
+  }
+
+  function drawStringLights(timeMs) {
+    // Gentle catenary wire under awning
+    ctx.strokeStyle = '#4a2e1d';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 56);
+    ctx.quadraticCurveTo(160, 68, 320, 56);
+    ctx.quadraticCurveTo(480, 68, 640, 56);
+    ctx.stroke();
+
+    const pulse = 0.85 + 0.15 * Math.sin((timeMs || 0) * 0.004);
+    for (let lx = 36; lx < MERCATO_W; lx += 64) {
+      const sag = Math.sin((lx / 320) * Math.PI) * 7;
+      const ly = 58 + Math.abs(sag);
+      ctx.fillStyle = `rgba(255, 224, 130, ${0.35 * pulse})`;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff3b0';
+      ctx.beginPath();
+      ctx.arc(lx, ly, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+
   function render({
     regionId = 'roma',
     lang = 'en',
@@ -88,14 +144,7 @@ export function createMercatoRenderer(canvas, opts = {}) {
       awningB: '#fff5df',
     };
 
-    // Sunlit sky & warm stucco wall
-    const grad = ctx.createLinearGradient(0, 0, 0, MERCATO_H);
-    grad.addColorStop(0, theme.skyTop);
-    grad.addColorStop(0.36, theme.skyBot);
-    grad.addColorStop(0.37, '#f5e6cc');
-    grad.addColorStop(1, '#e0c496');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, MERCATO_W, MERCATO_H);
+    drawPiazzaBackdrop(theme);
 
     // Scalloped striped regional awning with bold cartoon outline
     const stripeW = 32;
@@ -110,6 +159,8 @@ export function createMercatoRenderer(canvas, opts = {}) {
       ctx.stroke();
     }
 
+    drawStringLights(timeMs);
+
     // Wooden market sign
     roundRect(ctx, 188, 7, 264, 28, 8);
     ctx.fillStyle = '#6b3e1f';
@@ -120,9 +171,14 @@ export function createMercatoRenderer(canvas, opts = {}) {
     ctx.fillStyle = '#fff8eb';
     ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`🛒 AL MERCATO · ${(reg?.city?.it || regionId).toUpperCase()}`, 320, 26);
+    ctx.fillText(`AL MERCATO · ${(reg?.city?.it || regionId).toUpperCase()}`, 320, 26);
 
-    // 2-tier cel-shaded wooden stall frame
+    // Soft contact shadow under stall
+    ctx.fillStyle = 'rgba(47, 26, 16, 0.2)';
+    roundRect(ctx, 16, 76, 414, 176, 10);
+    ctx.fill();
+
+    // 2-tier weathered woodgrain stall frame
     roundRect(ctx, 12, 70, 414, 176, 10);
     ctx.fillStyle = '#8b5329';
     ctx.fill();
@@ -139,20 +195,44 @@ export function createMercatoRenderer(canvas, opts = {}) {
       const isPicked = needed > 0 ? count >= needed : pickedIds.includes(item.id);
       const isDragged = drag && drag.item?.id === item.id;
 
-      // Cel-shaded crate
+      // Cel-shaded wooden crate
       roundRect(ctx, r.x, r.y, r.w, r.h, 8);
       ctx.fillStyle = isPicked ? '#e2f2d5' : '#c98a4b';
       ctx.fill();
-      // Top glossy highlight
+      // Plank grain & highlight
       ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
-      ctx.fillRect(r.x + 4, r.y + 3, r.w - 8, 12);
+      ctx.fillRect(r.x + 4, r.y + 3, r.w - 8, 10);
+      ctx.strokeStyle = 'rgba(47, 26, 16, 0.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(r.x + 4, r.y + 42);
+      ctx.lineTo(r.x + r.w - 4, r.y + 42);
+      ctx.stroke();
       ctx.strokeStyle = isPicked ? '#3b8c52' : INK;
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      // Price tag
-      roundRect(ctx, r.x + r.w - 32, r.y + 4, 28, 16, 4);
-      ctx.fillStyle = '#fff3c4';
+      // Corner nails
+      ctx.fillStyle = '#4e2a12';
+      for (const [nx, ny] of [
+        [r.x + 6, r.y + 6],
+        [r.x + 6, r.y + r.h - 6],
+        [r.x + r.w - 6, r.y + r.h - 6],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(nx, ny, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Hanging parchment price tag with twine
+      ctx.strokeStyle = '#6b3e1f';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(r.x + r.w - 18, r.y);
+      ctx.lineTo(r.x + r.w - 18, r.y + 5);
+      ctx.stroke();
+      roundRect(ctx, r.x + r.w - 32, r.y + 4, 28, 17, 4);
+      ctx.fillStyle = '#fff4cc';
       ctx.fill();
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1.5;
@@ -160,12 +240,11 @@ export function createMercatoRenderer(canvas, opts = {}) {
       ctx.fillStyle = INK;
       ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`€${itemPrices[item.id] ?? ((i % 2) + 1)}`, r.x + r.w - 18, r.y + 15);
+      ctx.fillText(`€${itemPrices[item.id] ?? ((i % 2) + 1)}`, r.x + r.w - 18, r.y + 16);
 
+      // Bespoke 2D Cartoon Produce Illustration (zero emojis!)
       if (!isDragged) {
-        ctx.font = '26px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(item.icon || '🧺', r.x + 28, r.y + 36);
+        drawCartoonProduce(ctx, item.id, r.x + 32, r.y + 26, 0.95);
       }
 
       ctx.fillStyle = INK;
@@ -186,16 +265,20 @@ export function createMercatoRenderer(canvas, opts = {}) {
       }
     }
 
-    // Animated 2D Cartoon Vendor behind counter
+    // Zio Marco (Italian Uncle) prominently behind right-side counter
     const charMood =
       vendorMood === 'happy' ? 'delighted' : vendorMood === 'wrong' ? 'shake' : 'happy';
-    drawCartoonCharacter(ctx, 'vendor', 535, 198, 0.95, {
+    drawCartoonCharacter(ctx, 'vendor', 536, 198, 1.05, {
       timeMs,
       mood: charMood,
       talking: Boolean(vendorBubble),
     });
 
-    // Vendor wooden counter
+    // Vendor wooden counter with contact shadow
+    ctx.fillStyle = 'rgba(47, 26, 16, 0.22)';
+    roundRect(ctx, 448, 220, 184, 58, 8);
+    ctx.fill();
+
     roundRect(ctx, 444, 214, 184, 58, 8);
     ctx.fillStyle = '#a86b3c';
     ctx.fill();
@@ -203,9 +286,21 @@ export function createMercatoRenderer(canvas, opts = {}) {
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
+    // Charming wooden nameplate: Zio Marco
+    roundRect(ctx, 480, 226, 112, 24, 6);
+    ctx.fillStyle = '#5c3317';
+    ctx.fill();
+    ctx.strokeStyle = '#e6b13c';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#fff8eb';
+    ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Zio Marco', 536, 242);
+
     // Rounded cartoon speech bubble
     if (vendorBubble) {
-      roundRect(ctx, 438, 68, 192, 66, 10);
+      roundRect(ctx, 438, 66, 192, 66, 10);
       ctx.fillStyle = '#fffdf7';
       ctx.fill();
       ctx.strokeStyle = vendorMood === 'wrong' ? '#d63e2a' : INK;
@@ -216,20 +311,25 @@ export function createMercatoRenderer(canvas, opts = {}) {
       ctx.textAlign = 'left';
       const words = vendorBubble.split(' ');
       let line = '';
-      let ly = 87;
+      let ly = 85;
       for (const w of words) {
         const test = line ? `${line} ${w}` : w;
         if (test.length > 24 && line) {
           ctx.fillText(line, 448, ly);
           line = w;
           ly += 15;
-          if (ly > 126) break;
+          if (ly > 124) break;
         } else {
           line = test;
         }
       }
-      if (line && ly <= 126) ctx.fillText(line, 448, ly);
+      if (line && ly <= 124) ctx.fillText(line, 448, ly);
     }
+
+    // Soft contact shadow under woven basket
+    ctx.fillStyle = 'rgba(47, 26, 16, 0.22)';
+    roundRect(ctx, BASKET_RECT.x + 4, BASKET_RECT.y + 6, BASKET_RECT.w, BASKET_RECT.h, 12);
+    ctx.fill();
 
     // Woven Shopping Basket (Cestino) with squash-and-stretch bounce
     const basketHover = drag && isOverBasket(drag.x, drag.y);
@@ -253,21 +353,20 @@ export function createMercatoRenderer(canvas, opts = {}) {
     ctx.fillStyle = INK;
     ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('🧺 Cestino (Drop / Click items here)', BASKET_RECT.x + 12, BASKET_RECT.y + 17);
+    ctx.fillText('Cestino (Drop / Click items here)', BASKET_RECT.x + 12, BASKET_RECT.y + 17);
 
-    const basketIcons = [];
+    // Render collected items inside basket using bespoke cartoon produce art
+    const basketItemIds = [];
     for (const it of items) {
       const c = basketCounts[it.id] || (pickedIds.includes(it.id) ? 1 : 0);
-      for (let k = 0; k < c; k++) basketIcons.push(it.icon || '🧺');
+      for (let k = 0; k < c; k++) basketItemIds.push(it.id);
     }
-    basketIcons.slice(0, 7).forEach((ic, idx) => {
-      ctx.font = '25px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(ic, BASKET_RECT.x + 30 + idx * 40, BASKET_RECT.y + 53);
+    basketItemIds.slice(0, 7).forEach((id, idx) => {
+      drawCartoonProduce(ctx, id, BASKET_RECT.x + 34 + idx * 40, BASKET_RECT.y + 48, 0.85);
     });
     ctx.restore();
 
-    // Floating dragged item
+    // Floating dragged item using bespoke cartoon produce art
     if (drag && drag.item) {
       ctx.fillStyle = 'rgba(47, 26, 16, 0.22)';
       ctx.beginPath();
@@ -282,9 +381,7 @@ export function createMercatoRenderer(canvas, opts = {}) {
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      ctx.font = '26px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(drag.item.icon || '🧺', drag.x, drag.y + 9);
+      drawCartoonProduce(ctx, drag.item.id, drag.x, drag.y, 1.0);
     }
 
     vfx.render(ctx);
