@@ -66,6 +66,7 @@ export function createMercatoRenderer(canvas, opts = {}) {
     pickedIds = [],
     basketCounts = {},
     targetCounts = {},
+    itemPrices = {},
     drag = null,
     vendorBubble = '',
     vendorMood = 'neutral',
@@ -159,7 +160,7 @@ export function createMercatoRenderer(canvas, opts = {}) {
       ctx.fillStyle = INK;
       ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`€${(i % 3) + 2}`, r.x + r.w - 18, r.y + 15);
+      ctx.fillText(`€${itemPrices[item.id] ?? ((i % 2) + 1)}`, r.x + r.w - 18, r.y + 15);
 
       if (!isDragged) {
         ctx.font = '26px sans-serif';

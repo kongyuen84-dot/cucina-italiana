@@ -24,7 +24,7 @@ body {
   min-height: 100vh;
   display: flex;
   justify-content: center;
-  align-items: center;
+  align-items: flex-start;
   padding: 12px;
   user-select: none;
 }
@@ -32,8 +32,10 @@ body {
 #app {
   width: 100%;
   max-width: 980px;
+  min-height: calc(100vh - 24px);
   display: flex;
   flex-direction: column;
+  justify-content: flex-start;
   gap: 8px;
 }
 
@@ -45,18 +47,20 @@ body {
 
 #hud {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
+  white-space: nowrap;
+  overflow-x: auto;
 }
 
 .hud-left,
 .hud-right {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
 }
 
@@ -75,6 +79,7 @@ body {
   padding: 3px 8px;
   font-weight: 700;
   font-size: 13px;
+  white-space: nowrap;
 }
 
 .hud-pill.gold {
@@ -1093,7 +1098,7 @@ body {
 
 .branch-canvas,
 .branch-edges {
-  width: 460px;
+  width: 520px;
   height: 620px;
   margin: 0 auto;
 }

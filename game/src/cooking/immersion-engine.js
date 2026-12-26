@@ -44,37 +44,91 @@ function normalizeItalianSentence(str) {
     .replace(/\s+/g, ' ');
 }
 
+function inferTargetCountFromList(listIt, itemId, stallItem) {
+  const text = String(listIt || '').toLowerCase();
+  if (!text) return 1;
+  const candidates = [
+    String(stallItem?.it || '').toLowerCase(),
+    String(itemId || '').toLowerCase().replace(/_/g, ' '),
+    String(itemId || '').toLowerCase().split('_')[0],
+  ].filter(Boolean);
+
+  let matchIdx = -1;
+  for (const c of candidates) {
+    const idx = text.indexOf(c);
+    if (idx >= 0) {
+      matchIdx = idx;
+      break;
+    }
+  }
+  if (matchIdx < 0) return 1;
+
+  // Inspect the clause immediately preceding this item (after ':', ',', or ' e ')
+  const prefixRaw = text.slice(Math.max(0, matchIdx - 32), matchIdx);
+  const clause = prefixRaw.split(/[:,]|\be\b/).pop() || prefixRaw;
+
+  if (/\b(tre|3)\b/.test(clause)) return 3;
+  if (/\b(due|2)\b/.test(clause)) return 2;
+  if (/\b(un|una|uno|un'|mezzo|mezza|del|dello|della|dell'|dei|degli|delle)\b/.test(clause)) return 1;
+  return 1;
+}
+
 export function createMercatoSession(scenario) {
   const targets = Array.isArray(scenario?.targetItems) ? scenario.targetItems.slice() : [];
+  const stallItems = Array.isArray(scenario?.stallItems) ? scenario.stallItems : [];
+  const stallMap = new Map(stallItems.map((it) => [it.id, it]));
+
   const targetCounts = {};
   if (scenario?.targetCounts && typeof scenario.targetCounts === 'object') {
     for (const [k, v] of Object.entries(scenario.targetCounts)) {
-      const n = Math.max(1, Math.floor(Number(v) || 1));
-      targetCounts[k] = n;
+      targetCounts[k] = Math.max(1, Math.floor(Number(v) || 1));
     }
   } else {
-    targets.forEach((id, idx) => {
-      // Deterministic quantity 1..3 per target item (first item 2, others 1..2 for snappy play)
-      const h = hashSeed(`${scenario?.id || 'mercato'}:${id}:${idx}`);
-      targetCounts[id] = idx === 0 ? 2 : 1 + (h % 2);
+    targets.forEach((id) => {
+      targetCounts[id] = inferTargetCountFromList(scenario?.listIt, id, stallMap.get(id));
     });
   }
 
-  const basketCounts = {};
-  for (const id of Object.keys(targetCounts)) {
-    basketCounts[id] = 0;
+  // Deterministic unit prices (1 | 2 | 3) for every stall item and target item
+  const itemPrices = {};
+  const allItemIds = Array.from(new Set([...stallItems.map((it) => it.id), ...Object.keys(targetCounts)]));
+  allItemIds.forEach((id, idx) => {
+    const h = hashSeed(`${scenario?.id || 'mercato'}:price:${id}:${idx}`);
+    itemPrices[id] = 1 + (h % 3); // 1, 2, or 3
+  });
+
+  // Compute exact sum = sum(targetCounts[id] * itemPrices[id]) and keep total in €4..€12
+  const targetKeys = Object.keys(targetCounts);
+  const calcTotal = () => targetKeys.reduce((sum, id) => sum + targetCounts[id] * (itemPrices[id] || 1), 0);
+
+  if (targetKeys.length > 0) {
+    let guard = 0;
+    while (calcTotal() < 4 && guard < 12) {
+      const k = targetKeys[guard % targetKeys.length];
+      if (itemPrices[k] < 3) itemPrices[k] += 1;
+      guard++;
+    }
+    guard = 0;
+    while (calcTotal() > 12 && guard < 12) {
+      const k = targetKeys[guard % targetKeys.length];
+      if (itemPrices[k] > 1) itemPrices[k] -= 1;
+      guard++;
+    }
   }
 
-  const priceEur =
-    Number.isFinite(scenario?.priceEur) && scenario.priceEur >= 2
-      ? Math.floor(scenario.priceEur)
-      : 4 + (hashSeed(scenario?.id || 'mercato_price') % 8); // 4..11
+  const priceEur = calcTotal();
+
+  const basketCounts = {};
+  for (const id of targetKeys) {
+    basketCounts[id] = 0;
+  }
 
   const state = {
     scenario,
     stage: 'shopping', // 'shopping' | 'checkout' | 'done'
-    targetItems: Object.keys(targetCounts),
+    targetItems: targetKeys,
     targetCounts,
+    itemPrices,
     basketCounts,
     basketHistory: [],
     picked: [],
@@ -107,6 +161,7 @@ export function createMercatoSession(scenario) {
       stage: state.stage,
       targetItems: state.targetItems.slice(),
       targetCounts: { ...state.targetCounts },
+      itemPrices: { ...state.itemPrices },
       basketCounts: { ...state.basketCounts },
       basketHistory: state.basketHistory.slice(),
       picked: state.picked.slice(),

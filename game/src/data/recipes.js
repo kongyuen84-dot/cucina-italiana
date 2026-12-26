@@ -18,7 +18,7 @@ export const RECIPES = Object.freeze({
     basePrice: 4,
     timeLimitSec: 36,
     ingredients: Object.freeze(['caffè macinato', 'acqua calda']),
-    icon: 'espresso',
+    icon: '☕',
     description: Object.freeze({
       it: 'Un caffè caldo dalla moka, pronto al volo.',
       en: 'Fresh Moka espresso poured to the golden line.',
@@ -38,7 +38,7 @@ export const RECIPES = Object.freeze({
     basePrice: 6,
     timeLimitSec: 42,
     ingredients: Object.freeze(['espresso', 'latte caldo', 'cacao']),
-    icon: 'cappuccino',
+    icon: '🫖',
     description: Object.freeze({
       it: 'Versa caffè e schiuma di latte, poi spolvera di cacao.',
       en: 'Pour espresso and velvety foam, then dust with cocoa.',
@@ -58,7 +58,7 @@ export const RECIPES = Object.freeze({
     basePrice: 6,
     timeLimitSec: 42,
     ingredients: Object.freeze(['arance di Sicilia', 'ghiaccio']),
-    icon: 'spremuta',
+    icon: '🍊',
     description: Object.freeze({
       it: 'Taglia le arance dolci e versa il succo fresco.',
       en: 'Slice sweet Sicilian oranges and pour fresh juice.',
@@ -78,7 +78,7 @@ export const RECIPES = Object.freeze({
     basePrice: 8,
     timeLimitSec: 44,
     ingredients: Object.freeze(['gelato alla vaniglia', 'espresso caldo', 'cacao']),
-    icon: 'affogato',
+    icon: '🍨',
     description: Object.freeze({
       it: 'Versa l’espresso bollente sul gelato e spolvera di cacao.',
       en: 'Pour hot espresso over vanilla gelato and dust cocoa.',
@@ -99,7 +99,7 @@ export const RECIPES = Object.freeze({
     basePrice: 7,
     timeLimitSec: 44,
     ingredients: Object.freeze(['pane tostato', 'pomodori', 'olio d’oliva']),
-    icon: 'bruschetta',
+    icon: '🍅',
     description: Object.freeze({
       it: 'Taglia i pomodori freschi e versa un filo d’olio.',
       en: 'Dice fresh tomatoes and drizzle golden olive oil.',
@@ -119,7 +119,7 @@ export const RECIPES = Object.freeze({
     basePrice: 9,
     timeLimitSec: 50,
     ingredients: Object.freeze(['mozzarella', 'pomodori', 'basilico', 'olio d’oliva']),
-    icon: 'caprese',
+    icon: '🥗',
     description: Object.freeze({
       it: 'Affetta pomodoro e mozzarella, versa olio e spolvera origano.',
       en: 'Slice tomato & mozzarella, drizzle oil, dust oregano.',
@@ -139,7 +139,7 @@ export const RECIPES = Object.freeze({
     basePrice: 9,
     timeLimitSec: 46,
     ingredients: Object.freeze(['prosciutto', 'pecorino', 'origano']),
-    icon: 'tagliere',
+    icon: '🧀',
     description: Object.freeze({
       it: 'Affetta formaggio e salumi, poi spolvera di origano.',
       en: 'Slice pecorino and salumi, then dust with oregano.',
@@ -159,7 +159,7 @@ export const RECIPES = Object.freeze({
     basePrice: 7,
     timeLimitSec: 42,
     ingredients: Object.freeze(['impasto caldo', 'olio d’oliva', 'rosmarino', 'sale marino']),
-    icon: 'focaccia',
+    icon: '🥖',
     description: Object.freeze({
       it: 'Versa olio extravergine e spolvera sale e rosmarino.',
       en: 'Drizzle olive oil and sprinkle sea salt & rosemary.',
@@ -180,7 +180,7 @@ export const RECIPES = Object.freeze({
     basePrice: 10,
     timeLimitSec: 48,
     ingredients: Object.freeze(['uova', 'basilico', 'cipolla']),
-    icon: 'frittata',
+    icon: '🍳',
     description: Object.freeze({
       it: 'Trita le erbe aromatiche e gira la frittata in padella.',
       en: 'Chop fresh herbs and flip the frittata cleanly in the skillet.',
@@ -200,7 +200,7 @@ export const RECIPES = Object.freeze({
     basePrice: 13,
     timeLimitSec: 58,
     ingredients: Object.freeze(['pasta', 'pomodori', 'basilico', 'parmigiano']),
-    icon: 'pasta',
+    icon: '🍝',
     description: Object.freeze({
       it: 'Taglia il basilico, mescola il sugo e spolvera il parmigiano.',
       en: 'Chop tomatoes, stir the copper pot sauce, and dust Parmigiano.',
@@ -220,7 +220,7 @@ export const RECIPES = Object.freeze({
     basePrice: 15,
     timeLimitSec: 60,
     ingredients: Object.freeze(['guanciale', 'tuorli d’uovo', 'pecorino', 'pepe nero']),
-    icon: 'carbonara',
+    icon: '🥓',
     description: Object.freeze({
       it: 'Taglia il guanciale, mescola la crema d’uovo e spolvera pecorino.',
       en: 'Slice guanciale, stir silky egg cream, and dust pecorino.',
@@ -240,7 +240,7 @@ export const RECIPES = Object.freeze({
     basePrice: 16,
     timeLimitSec: 62,
     ingredients: Object.freeze(['riso carnaroli', 'brodo', 'zafferano', 'parmigiano']),
-    icon: 'risotto',
+    icon: '🍚',
     description: Object.freeze({
       it: 'Versa il brodo caldo, mescola piano e manteca col parmigiano.',
       en: 'Pour warm broth, stir steadily, and finish with Parmigiano.',
@@ -261,7 +261,7 @@ export const RECIPES = Object.freeze({
     basePrice: 15,
     timeLimitSec: 60,
     ingredients: Object.freeze(['savoiardi', 'espresso', 'mascarpone', 'cacao']),
-    icon: 'tiramisu',
+    icon: '🍰',
     description: Object.freeze({
       it: 'Versa il caffè, mescola il mascarpone e spolvera il cacao.',
       en: 'Pour espresso, fold mascarpone cream, and dust with cocoa.',
@@ -281,7 +281,7 @@ export const RECIPES = Object.freeze({
     basePrice: 11,
     timeLimitSec: 48,
     ingredients: Object.freeze(['panna fresca', 'vaniglia', 'salsa ai frutti di bosco']),
-    icon: 'panna_cotta',
+    icon: '🍮',
     description: Object.freeze({
       it: 'Mescola la panna alla vaniglia e versa la salsa ai frutti di bosco.',
       en: 'Stir vanilla cream smooth and pour sweet berry coulis.',
@@ -301,7 +301,7 @@ export const RECIPES = Object.freeze({
     basePrice: 12,
     timeLimitSec: 48,
     ingredients: Object.freeze(['cialda croccante', 'ricotta dolce', 'pistacchio', 'zucchero a velo']),
-    icon: 'cannoli',
+    icon: '🥐',
     description: Object.freeze({
       it: 'Mescola la crema di ricotta e spolvera zucchero a velo.',
       en: 'Whip sweet ricotta filling and dust with powdered sugar.',
@@ -321,7 +321,7 @@ export const RECIPES = Object.freeze({
     basePrice: 10,
     timeLimitSec: 46,
     ingredients: Object.freeze(['gelato al pistacchio', 'cono croccante', 'granella di nocciole']),
-    icon: 'gelato',
+    icon: '🍦',
     description: Object.freeze({
       it: 'Gira la spatola con destrezza e spolvera granella di nocciole.',
       en: 'Swirl the gelato cleanly and top with crushed hazelnuts.',
@@ -342,7 +342,7 @@ export const RECIPES = Object.freeze({
     basePrice: 8,
     timeLimitSec: 44,
     ingredients: Object.freeze(['espresso', 'cioccolata calda', 'crema di latte']),
-    icon: 'bicerin',
+    icon: '🍫',
     description: Object.freeze({
       it: 'Versa caffè e cioccolata calda a strati e spolvera cacao.',
       en: 'Layer espresso, hot chocolate, and cream; dust with cocoa.',
@@ -362,7 +362,7 @@ export const RECIPES = Object.freeze({
     basePrice: 9,
     timeLimitSec: 44,
     ingredients: Object.freeze(['arancia', 'prosecco', 'bitter', 'soda']),
-    icon: 'spritz',
+    icon: '🍹',
     description: Object.freeze({
       it: 'Taglia una fetta d’arancia e versa lo Spritz frizzante.',
       en: 'Slice a fresh orange wheel and pour sparkling Venetian Spritz.',
@@ -382,7 +382,7 @@ export const RECIPES = Object.freeze({
     basePrice: 10,
     timeLimitSec: 48,
     ingredients: Object.freeze(['riso allo zafferano', 'ragù', 'mozzarella', 'pangrattato']),
-    icon: 'arancini',
+    icon: '🍙',
     description: Object.freeze({
       it: 'Mescola il riso dorato e gira gli arancini fino a doratura.',
       en: 'Mix saffron rice filling and turn arancini until golden crisp.',
@@ -402,7 +402,7 @@ export const RECIPES = Object.freeze({
     basePrice: 14,
     timeLimitSec: 54,
     ingredients: Object.freeze(['vitello', 'salsa tonnata', 'capperi']),
-    icon: 'vitello_tonnato',
+    icon: '🍖',
     description: Object.freeze({
       it: 'Affetta il vitello sottile, mescola la salsa tonnata e versa.',
       en: 'Slice tender veal thin, blend tuna-caper sauce, and spoon over.',
@@ -422,7 +422,7 @@ export const RECIPES = Object.freeze({
     basePrice: 12,
     timeLimitSec: 54,
     ingredients: Object.freeze(['cavolo nero', 'fagioli cannellini', 'pane toscano', 'olio d’oliva']),
-    icon: 'ribollita',
+    icon: '🍲',
     description: Object.freeze({
       it: 'Taglia il cavolo nero, mescola la zuppa e versa olio nuovo.',
       en: 'Chop Tuscan kale, stir hearty bean soup, and drizzle olive oil.',
@@ -442,7 +442,7 @@ export const RECIPES = Object.freeze({
     basePrice: 18,
     timeLimitSec: 50,
     ingredients: Object.freeze(['bistecca chianina', 'rosmarino', 'sale grosso', 'pepe nero']),
-    icon: 'bistecca',
+    icon: '🥩',
     description: Object.freeze({
       it: 'Gira la bistecca sulla griglia rovente e spolvera sale grosso.',
       en: 'Flip the thick steak cleanly on the searing grill and finish with sea salt.',
@@ -462,7 +462,7 @@ export const RECIPES = Object.freeze({
     basePrice: 9,
     timeLimitSec: 44,
     ingredients: Object.freeze(['mandorle tostate', 'farina', 'miele', 'zucchero']),
-    icon: 'cantucci',
+    icon: '🍪',
     description: Object.freeze({
       it: 'Taglia i cantucci in diagonale e spolvera di zucchero.',
       en: 'Slice almond biscotti diagonally and dust lightly with sugar.',
@@ -482,7 +482,7 @@ export const RECIPES = Object.freeze({
     basePrice: 11,
     timeLimitSec: 46,
     ingredients: Object.freeze(['nocciole del Piemonte', 'cacao', 'zucchero']),
-    icon: 'gianduiotto',
+    icon: '🍬',
     description: Object.freeze({
       it: 'Mescola cacao e pasta di nocciole, poi spolvera di cacao amaro.',
       en: 'Temper smooth hazelnut-chocolate paste and dust with fine cocoa.',

@@ -17,6 +17,7 @@ import {
   SKILL_NODES,
   canUnlockNode,
   getSkillNode,
+  getUnlockedDishIds,
 } from './data/skill-tree.js';
 import {
   ITALY_REGIONS,
@@ -207,11 +208,13 @@ function startMinigameRuntime(state) {
   mgVerbBadge.textContent = verbCmd;
   if (mgVerbGuide) {
     if (verbInfo) {
-      const tag =
-        state.lang === LANGUAGES.YUE
-          ? `${verbInfo.beginnerTag.yue} / ${verbInfo.beginnerTag.en}`
-          : `${verbInfo.beginnerTag.en} / ${verbInfo.beginnerTag.yue}`;
-      mgVerbGuide.textContent = `${verbInfo.pronunciation} · ${tag}`;
+      if (state.lang === LANGUAGES.YUE) {
+        mgVerbGuide.textContent = `${verbInfo.pronunciation} · ${verbInfo.beginnerTag.yue}`;
+      } else if (state.lang === LANGUAGES.EN) {
+        mgVerbGuide.textContent = `${verbInfo.pronunciation} · ${verbInfo.beginnerTag.en}`;
+      } else {
+        mgVerbGuide.textContent = verbInfo.pronunciation;
+      }
     } else {
       mgVerbGuide.textContent = '';
     }
@@ -344,7 +347,7 @@ function syncUI(state) {
   hudOrders.textContent = state.endless
     ? `${state.completedOrdersToday}`
     : `${state.completedOrdersToday}/${state.orderTargetToday}`;
-  hudLire.textContent = `₤ ${state.lire}`;
+  hudLire.textContent = `€ ${state.lire}`;
   if (hudFresh) {
     const charges = state.freshBuffCharges || 0;
     hudFresh.classList.toggle('hidden', charges <= 0);
@@ -550,15 +553,16 @@ function renderMercatoPanel(state) {
     })
     .join('');
 
+  const activeCity = getRegion(state.currentRegionId)?.city?.[lang] || state.currentRegionId.toUpperCase();
   panelMercato.innerHTML = `
     <div class="immersion-header">
       <div>
-        <h3>🛒 Al Mercato — ${sc.regionId.toUpperCase()}</h3>
+        <h3>🛒 Al Mercato — ${activeCity}</h3>
         <div class="italian-line">"${sc.listIt}" <button id="btn-m-speak" class="btn-chip">🔊</button></div>
         <div class="hint-line">${listGloss}</div>
         <div class="lista-spesa-row">${targetChips}</div>
       </div>
-      <span class="hud-pill gold">₤ ${state.lire}</span>
+      <span class="hud-pill gold">€ ${state.lire}</span>
     </div>
     <canvas id="mercato-canvas" width="640" height="340"></canvas>
     <div id="mercato-body"></div>
@@ -582,6 +586,7 @@ function renderMercatoPanel(state) {
       pickedIds: cur.picked || [],
       basketCounts: cur.basketCounts || {},
       targetCounts: cur.targetCounts || {},
+      itemPrices: cur.itemPrices || {},
       drag: mercatoDrag,
       vendorBubble: mercatoVendorBubble,
       vendorMood: mercatoVendorMood,
@@ -785,7 +790,7 @@ function renderMercatoPanel(state) {
     const totalEarned = ms.coinsEarned + (state.talentBonuses?.mercatoBonus || 0);
     body.innerHTML = `
       <div class="immersion-feedback">
-        <strong>🎉 Grazie mille!</strong> +₤${totalEarned} · 🌿 Fresh +25% (3 dishes in In Cucina!)
+        <strong>🎉 Grazie mille!</strong> +€${totalEarned} · 🌿 Fresh +25% (3 dishes in In Cucina!)
       </div>
       <div style="display:flex;gap:8px;margin-top:10px">
         <button id="btn-m-next" class="btn-action primary">Next Market Stall →</button>
@@ -855,7 +860,7 @@ function renderRistorantePanel(state) {
     const footer = panelRistorante.querySelector('#r-footer');
     footer.innerHTML = `
       <div class="immersion-feedback ${rs.correct ? '' : 'error'}">
-        ${rs.feedback?.[lang] || rs.feedback?.en || ''} ${rs.correct ? `(+₤${rs.coinsEarned})` : ''}
+        ${rs.feedback?.[lang] || rs.feedback?.en || ''} ${rs.correct ? `(+€${rs.coinsEarned})` : ''}
       </div>
       <button id="btn-r-next" class="btn-action primary" style="margin-top:10px">Next Table →</button>
     `;
@@ -874,13 +879,14 @@ function renderDiarioPanel(state) {
   const pz = ds.puzzle;
   const prompt = pz.promptGloss?.[lang] || pz.promptGloss?.en || '';
 
+  const activeCity = getRegion(state.currentRegionId)?.city?.[lang] || state.currentRegionId.toUpperCase();
   panelDiario.innerHTML = `
     <div class="immersion-header">
       <div>
-        <h3>📓 Il Diario — ${pz.regionId.toUpperCase()}</h3>
+        <h3>📓 Il Diario — ${activeCity}</h3>
         <div class="hint-line">${prompt}</div>
       </div>
-      <span class="hud-pill gold">₤ ${state.lire}</span>
+      <span class="hud-pill gold">€ ${state.lire}</span>
     </div>
     <div class="diario-slots" id="d-slots"></div>
     <div class="diario-pool" id="d-pool"></div>
@@ -948,7 +954,7 @@ function renderDiarioPanel(state) {
     const note = pz.grammarNote?.[lang] || pz.grammarNote?.en || '';
     footer.innerHTML = `
       <div class="immersion-feedback ${ds.correct ? '' : 'error'}">
-        <strong>${ds.correct ? `Perfetto! "${pz.sentenceIt}" (+₤${ds.coinsEarned})` : 'Try adjusting the word order!'}</strong>
+        <strong>${ds.correct ? `Perfetto! "${pz.sentenceIt}" (+€${ds.coinsEarned})` : 'Try adjusting the word order!'}</strong>
         ${note ? `<div style="margin-top:4px">💡 ${note}</div>` : ''}
       </div>
       ${ds.done ? '<button id="btn-d-next" class="btn-action primary" style="margin-top:10px">Next Diary Entry →</button>' : ''}
@@ -997,11 +1003,16 @@ function renderPassportTitle(state) {
     stampsRatio.textContent = `${state.completedRegions.length} / ${ITALY_REGIONS.length}`;
   }
   if (recipesCountEl) {
+    const totalDishes = SKILL_NODES.filter((n) => n.kind === 'dish').length;
     recipesCountEl.textContent = t('title.recipesCount', lang, {
-      n: state.unlockedNodes.length,
-      total: SKILL_NODES.length,
+      n: getUnlockedDishIds(state.unlockedNodes).length,
+      total: totalDishes,
     });
   }
+  const titleQuadBtn = document.getElementById('btn-title-quaderno');
+  if (titleQuadBtn) titleQuadBtn.textContent = `📖 ${t('hud.quaderno', lang)}`;
+  const resetBtnEl = document.getElementById('btn-reset-save');
+  if (resetBtnEl) resetBtnEl.textContent = `🔄 ${t('title.resetSave', lang)}`;
 
   document.querySelectorAll('.passport-lang-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.lang === lang);
@@ -1072,7 +1083,7 @@ function renderSummary(state) {
   const statsEl = document.getElementById('summary-stats');
   statsEl.innerHTML = `
     <div class="stat-box"><strong>${t('summary.served', lang)}</strong><br/>${sum.served} / ${state.endless ? '∞' : sum.target}</div>
-    <div class="stat-box"><strong>${t('summary.earned', lang)}</strong><br/>₤ ${sum.earnedLire}</div>
+    <div class="stat-box"><strong>${t('summary.earned', lang)}</strong><br/>€ ${sum.earnedLire}</div>
     <div class="stat-box"><strong>${t('summary.perfetto', lang)}</strong><br/>${sum.perfettoCount}</div>
     <div class="stat-box"><strong>${t('summary.avgScore', lang)}</strong><br/>${sum.avgScore}%</div>
   `;
@@ -1087,7 +1098,7 @@ function renderSummary(state) {
       <strong>${t(`upgrade.${upg.id}.name`, lang)}</strong>
       <span>${t(`upgrade.${upg.id}.desc`, lang)}</span>
       <button class="btn-chip" ${owned || state.lire < upg.cost ? 'disabled' : ''}>
-        ${owned ? '✓ Owned' : `Buy ₤${upg.cost}`}
+        ${owned ? '✓ Owned' : `Buy €${upg.cost}`}
       </button>
     `;
     div.querySelector('button').addEventListener('click', () => {
@@ -1202,26 +1213,22 @@ function renderCityHub(state) {
   const activities = [
     {
       mode: IMMERSION_MODES.CUCINA,
-      icon: '🍳',
       title: `${t('mode.cucina', lang)}${freshTag}`,
       desc: t('hub.cucinaDesc', lang),
       primary: true,
     },
     {
       mode: IMMERSION_MODES.MERCATO,
-      icon: '🛒',
       title: t('mode.mercato', lang),
       desc: t('hub.mercatoDesc', lang),
     },
     {
       mode: IMMERSION_MODES.RISTORANTE,
-      icon: '🍽️',
       title: t('mode.ristorante', lang),
       desc: t('hub.ristoranteDesc', lang),
     },
     {
       mode: IMMERSION_MODES.DIARIO,
-      icon: '📓',
       title: `${t('mode.diario', lang)} <span class="hud-pill">${diarioCount}/${DIARIO_PUZZLES.length}</span>`,
       desc: t('hub.diarioDesc', lang),
     },
@@ -1233,7 +1240,7 @@ function renderCityHub(state) {
     card.type = 'button';
     card.className = `hub-activity-card ${act.primary ? 'primary-card' : ''}`;
     card.innerHTML = `
-      <div class="hub-activity-title">${act.icon} ${act.title}</div>
+      <div class="hub-activity-title">${act.title}</div>
       <div class="hint-line">${act.desc}</div>
     `;
     card.addEventListener('click', () => {
@@ -1279,7 +1286,7 @@ function renderSkillTree(state) {
 
   const lang = state.lang;
   if (titleEl) titleEl.textContent = t('tree.title', lang);
-  if (coinsEl) coinsEl.textContent = `₤ ${state.lire}`;
+  if (coinsEl) coinsEl.textContent = `€ ${state.lire}`;
 
   const branches = Array.isArray(SKILL_BRANCHES)
     ? SKILL_BRANCHES
@@ -1317,10 +1324,10 @@ function renderSkillTree(state) {
     if (tb.spolveraBoost) chips.push(`✨ +${Math.round(tb.spolveraBoost * 100)}% Spolvera`);
     if (tb.drinkTips) chips.push(`🍷 +${Math.round(tb.drinkTips * 100)}% Drinks`);
     if (tb.dessertTips) chips.push(`🍰 +${Math.round(tb.dessertTips * 100)}% Dolci`);
-    if (tb.allCoinsMul) chips.push(`₤ +${Math.round(tb.allCoinsMul * 100)}% All`);
+    if (tb.allCoinsMul) chips.push(`€ +${Math.round(tb.allCoinsMul * 100)}% All`);
     if (tb.patienceSlow) chips.push(`⏳ -${Math.round(tb.patienceSlow * 100)}% Patience`);
-    if (tb.mercatoBonus) chips.push(`🛒 +₤${tb.mercatoBonus}`);
-    if (tb.ristoranteBonus) chips.push(`🍽️ +₤${tb.ristoranteBonus}`);
+    if (tb.mercatoBonus) chips.push(`🛒 +€${tb.mercatoBonus}`);
+    if (tb.ristoranteBonus) chips.push(`🍽️ +€${tb.ristoranteBonus}`);
     bonusesEl.innerHTML = chips.length
       ? `<span>${t('tree.activeBonuses', lang)}:</span> ${chips.map((c) => `<span class="gloss-chip">${c}</span>`).join('')}`
       : `<span>${t('tree.activeBonuses', lang)}: —</span>`;
@@ -1328,7 +1335,7 @@ function renderSkillTree(state) {
 
   const branchNodes = SKILL_NODES.filter((n) => n.branch === activeTalentBranch);
   const branchIds = new Set(branchNodes.map((n) => n.id));
-  const posMap = computeDecisionTreePositions(branchNodes, 460);
+  const posMap = computeDecisionTreePositions(branchNodes, 520);
 
   // Draw crisp 90-degree orthogonal flowchart elbow connectors (M x1 y1 V midY H x2 V y2)
   const paths = [];
@@ -1367,7 +1374,7 @@ function renderSkillTree(state) {
       recipe?.icon ||
       (node.kind === 'capstone' ? '👑' : node.kind === 'talent' ? '⚡' : '🍽️');
     const shortName = recipe?.name?.it || node.name?.it || node.id;
-    const statusBadge = unlocked ? '✓' : check.ok ? `₤${node.costCoins}` : '🔒';
+    const statusBadge = unlocked ? '✓' : check.ok ? `€${node.costCoins}` : '🔒';
 
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -1412,10 +1419,11 @@ function renderSkillTree(state) {
         })<br/>${(sel.verbs || []).join(' → ')}`
       : sel.effectDesc?.[lang] || sel.effectDesc?.en || '';
 
+  const reqList = (sel.requires || [])
+    .map((r) => (state.unlockedNodes.includes(r) ? `✅ ${r}` : `🔒 ${r}`))
+    .join(', ');
   const reqHtml = sel.requires?.length
-    ? `<div class="tree-req"><strong>${t('tree.requires', lang)}:</strong> ${sel.requires
-        .map((r) => (state.unlockedNodes.includes(r) ? `✅ ${r}` : `🔒 ${r}`))
-        .join(', ')}</div>`
+    ? `<div class="tree-req"><strong>${t('tree.requires', lang, { reqs: reqList })}</strong></div>`
     : '';
 
   inspectorEl.innerHTML = `
@@ -1432,7 +1440,7 @@ function renderSkillTree(state) {
     actionBtn.textContent = `✓ ${t('tree.unlocked', lang)}`;
     actionBtn.disabled = true;
   } else if (check.ok) {
-    actionBtn.textContent = `✨ ${t('tree.unlock', lang)} (₤${sel.costCoins})`;
+    actionBtn.textContent = `✨ ${t('tree.unlock', lang)} (€${sel.costCoins})`;
     actionBtn.addEventListener('click', () => {
       sound.unlock();
       sim.dispatch({ type: ACTIONS.UNLOCK_SKILL_NODE, nodeId: sel.id });
@@ -1440,7 +1448,7 @@ function renderSkillTree(state) {
       syncUI(sim.getState());
     });
   } else {
-    actionBtn.textContent = `🔒 ₤${sel.costCoins}`;
+    actionBtn.textContent = `🔒 €${sel.costCoins}`;
     actionBtn.disabled = true;
   }
   inspectorEl.appendChild(actionBtn);
