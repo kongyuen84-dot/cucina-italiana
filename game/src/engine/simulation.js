@@ -1,5 +1,6 @@
 import {
   ACTIONS,
+  CUSTOMER_ARCHETYPE_LIST,
   DAYS_TOTAL,
   EVENTS,
   FIXED_DT_MS,
@@ -120,18 +121,31 @@ export function createSimulation({ seed = 1337, lang = LANGUAGES.EN } = {}) {
     let allowedDishes = unlockedDishes;
     if (region && Array.isArray(region.dishes) && region.dishes.length > 0) {
       const regionalUnlocked = region.dishes.filter((d) => unlockedDishes.includes(d));
-      const sig = region.dishes[0];
-      allowedDishes = regionalUnlocked.includes(sig)
-        ? regionalUnlocked
-        : [sig, ...regionalUnlocked];
+      const sigs = region.dishes.slice(0, 2);
+      allowedDishes = [...new Set([...sigs, ...regionalUnlocked])];
     }
+
+    // Encounter variety: avoid repeating the most recent active order's dish when >= 2 dishes available
+    const lastActiveDish = state.orders.length > 0 ? state.orders[state.orders.length - 1].dishId : null;
+    const dishPool =
+      allowedDishes.length >= 2 && lastActiveDish
+        ? allowedDishes.filter((d) => d !== lastActiveDish)
+        : allowedDishes;
+
     const raw = generateOrder(
       state.day,
       state.seed,
       orderCounter++,
-      allowedDishes,
+      dishPool.length > 0 ? dishPool : allowedDishes,
       state.currentRegionId
     );
+
+    // Encounter variety: avoid duplicating an archetype currently waiting in the queue
+    const usedArchetypes = new Set(state.orders.map((o) => o.archetype));
+    if (usedArchetypes.has(raw.archetype)) {
+      const alt = CUSTOMER_ARCHETYPE_LIST.find((a) => !usedArchetypes.has(a));
+      if (alt) raw.archetype = alt;
+    }
     const recipe = getRecipe(raw.dishId);
     const basePatienceSec = (recipe?.timeLimitSec || 35) * (cfg?.patienceMul || 1);
     const bellBonus = state.upgrades[UPGRADE_IDS.WARM_BELL] ? 1.25 : 1.0;

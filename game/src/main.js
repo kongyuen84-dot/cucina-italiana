@@ -1202,8 +1202,29 @@ function renderCityHub(state) {
 
   if (titleEl) titleEl.textContent = `${reg.stampIcon} ${cityLabel} · ${reg.regionIt} ${stamped ? '✅' : ''}`;
   if (greetEl) greetEl.textContent = `"${reg.greetingIt}"`;
-  if (promptEl) promptEl.textContent = t('hub.chooseActivity', lang, { city: cityLabel });
+  const targetOrders = reg.targetOrders || 4;
+  const doneOrders = stamped ? targetOrders : Math.min(targetOrders, state.regionOrdersServed || 0);
+  const pct = Math.round((doneOrders / Math.max(1, targetOrders)) * 100);
+  if (promptEl) {
+    const stampLine = stamped
+      ? t('hub.stampDone', lang)
+      : t('hub.stampProgress', lang, { done: doneOrders, target: targetOrders });
+    promptEl.innerHTML = `
+      <div>${t('hub.chooseActivity', lang, { city: cityLabel })}</div>
+      <div class="hub-stamp-progress-wrap">
+        <div class="hub-stamp-label">${stampLine}</div>
+        <div class="hub-stamp-bar"><div class="hub-stamp-fill" style="width:${pct}%"></div></div>
+      </div>
+    `;
+  }
   if (badgeEl) badgeEl.textContent = `${state.completedRegions.length} / ${ITALY_REGIONS.length} Stamps`;
+
+  const suggestedMode =
+    (state.freshBuffCharges || 0) === 0
+      ? IMMERSION_MODES.MERCATO
+      : !stamped
+        ? IMMERSION_MODES.CUCINA
+        : IMMERSION_MODES.RISTORANTE;
 
   const freshTag =
     (state.freshBuffCharges || 0) > 0
@@ -1236,10 +1257,14 @@ function renderCityHub(state) {
 
   gridEl.innerHTML = '';
   for (const act of activities) {
+    const isSuggested = act.mode === suggestedMode;
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = `hub-activity-card ${act.primary ? 'primary-card' : ''}`;
+    card.className = `hub-activity-card ${act.primary ? 'primary-card' : ''} ${
+      isSuggested ? 'suggested-card' : ''
+    }`;
     card.innerHTML = `
+      ${isSuggested ? `<span class="suggested-pill">${t('hub.nextStep', lang)}</span>` : ''}
       <div class="hub-activity-title">${act.title}</div>
       <div class="hint-line">${act.desc}</div>
     `;
