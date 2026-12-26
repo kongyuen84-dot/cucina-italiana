@@ -310,6 +310,43 @@ body {
   padding-bottom: 8px;
 }
 
+#mercato-canvas {
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  border: 3px solid var(--wood-dark);
+  image-rendering: pixelated;
+  touch-action: none;
+  cursor: grab;
+}
+
+#mercato-canvas:active {
+  cursor: grabbing;
+}
+
+.lista-spesa-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.lista-chip {
+  background: var(--cream-dark);
+  border: 2px solid var(--wood-dark);
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.lista-chip.done {
+  background: #dce8c8;
+  border-color: var(--olive);
+  text-decoration: line-through;
+}
+
 .stall-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -956,34 +993,129 @@ body {
   border-top: 2px dashed #c8a87e;
 }
 
+.recipe-tree-modal {
+  background: linear-gradient(180deg, #fff8eb 0%, #f6e7cb 100%);
+  color: #361f12;
+  border: 4px solid #8f391b;
+  box-shadow: 0 8px 0 #24130a, inset 0 0 0 3px #e6b13c;
+}
+
 .talent-branch-tabs {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  margin-bottom: 8px;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 
 .branch-tab-btn {
-  border: 2px solid var(--wood-dark);
-  background: var(--cream-dark);
-  color: var(--espresso);
-  padding: 7px 6px;
+  border: 2px solid #6b3e1f;
+  border-radius: 999px;
+  background: #f5e6ca;
+  color: #361f12;
+  padding: 8px 10px;
   font-family: inherit;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+  box-shadow: 0 2px 0 #6b3e1f;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.branch-tab-btn:hover {
+  background: #f9e3a1;
+  transform: translateY(-1px);
 }
 
 .branch-tab-btn.active {
-  color: var(--cream);
-  box-shadow: 0 2px 0 var(--wood-dark);
+  color: #fffdf7;
+  border-color: #361f12;
+  box-shadow: 0 3px 0 #361f12;
 }
 
 .branch-canvas,
 .branch-edges {
-  width: 420px;
-  height: 560px;
+  width: 460px;
+  height: 620px;
   margin: 0 auto;
+}
+
+.dt-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 132px;
+  max-width: 174px;
+  height: 44px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 2px solid #9c7a56;
+  background: #f3e4c8;
+  color: #5c4332;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 #8f6f4c;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.dt-node:hover {
+  transform: translate(-50%, -54%);
+  box-shadow: 0 5px 0 #6b4e31;
+}
+
+.dt-node.kind-talent {
+  border-radius: 10px;
+  border-color: #4f7d99;
+  background: #e6f0f5;
+  color: #213847;
+  box-shadow: 0 3px 0 #3a6078;
+}
+
+.dt-node.kind-capstone {
+  border-radius: 12px;
+  border-width: 3px;
+  border-color: #c88a1e;
+  background: #fdf0c8;
+  color: #4e2d0b;
+  box-shadow: 0 3px 0 #9c6811;
+}
+
+.dt-node.unlocked {
+  background: #e2f2d5;
+  color: #1f4222;
+  border-color: #3b8c52;
+  box-shadow: 0 3px 0 #2b693c;
+}
+
+.dt-node.affordable {
+  background: #fff4c2;
+  color: #361f12;
+  border-color: #d9822b;
+  box-shadow: 0 3px 0 #a35a14, 0 0 10px rgba(230, 177, 60, 0.75);
+}
+
+.dt-node.selected {
+  outline: 3px solid #c84b31;
+  outline-offset: 2px;
+  z-index: 5;
+}
+
+.dt-node-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 88px;
+}
+
+.dt-node-status {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(54, 31, 18, 0.1);
 }
 
 .cross-req-pill {
@@ -1016,8 +1148,12 @@ body {
 .talent-canvas-scroll {
   overflow: auto;
   max-height: 440px;
-  border: 3px solid var(--wood-dark);
-  background: radial-gradient(circle at top, #3e2517 0%, #24140c 100%);
+  border: 3px solid #8f6f4c;
+  border-radius: 8px;
+  background-color: #fcf3e1;
+  background-image: radial-gradient(#dec9a4 1.2px, transparent 1.2px);
+  background-size: 18px 18px;
+  box-shadow: inset 0 2px 8px rgba(92, 51, 23, 0.14);
 }
 
 .talent-canvas {
@@ -1121,15 +1257,20 @@ body {
 }
 
 .talent-inspector {
-  background: var(--cream-dark);
-  border: 2px solid var(--wood-dark);
-  padding: 12px;
+  background: #fffaf0;
+  border: 3px solid #8f6f4c;
+  border-top: 8px solid #c85a32;
+  border-radius: 8px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  font-size: 12px;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #361f12;
   max-height: 440px;
   overflow-y: auto;
+  box-shadow: 0 3px 0 rgba(92, 51, 23, 0.18);
 }
 
 .tree-branches {

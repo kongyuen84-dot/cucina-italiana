@@ -85,6 +85,8 @@ export function createSimulation({ seed = 1337, lang = LANGUAGES.EN } = {}) {
       currentRegionId: getStarterRegionId(),
       completedRegions: [],
       regionOrdersServed: 0,
+      freshBuffCharges: 0,
+      diarioCompletedIds: [],
       learnedVocab: [],
       lastFeedback: null,
     };
@@ -470,7 +472,11 @@ export function createSimulation({ seed = 1337, lang = LANGUAGES.EN } = {}) {
               ? tb.dessertTips || 0
               : 0;
         const talentMul = 1 + (tb.allCoinsMul || 0) + catBonus;
-        const earned = Math.round(basePrice * gradeMul * apronMul * talentMul);
+        const freshMul = state.freshBuffCharges > 0 ? 1.25 : 1.0;
+        if (state.freshBuffCharges > 0) {
+          state.freshBuffCharges -= 1;
+        }
+        const earned = Math.round(basePrice * gradeMul * apronMul * talentMul * freshMul);
 
         state.lire += earned;
         state.totalLire += earned;
@@ -611,10 +617,43 @@ export function createSimulation({ seed = 1337, lang = LANGUAGES.EN } = {}) {
     return state;
   }
 
+  function hydrateSave(data) {
+    if (!data || typeof data !== 'object') return state;
+    if (Number.isFinite(data.lire) && data.lire >= 0) state.lire = Math.floor(data.lire);
+    if (Number.isFinite(data.totalLire) && data.totalLire >= 0) {
+      state.totalLire = Math.floor(data.totalLire);
+    }
+    if (Array.isArray(data.unlockedNodes) && data.unlockedNodes.length > 0) {
+      const merged = new Set([...getStarterUnlockedIds(), ...data.unlockedNodes.filter((x) => typeof x === 'string')]);
+      state.unlockedNodes = [...merged];
+      state.talentBonuses = computeTalentBonuses(state.unlockedNodes);
+    }
+    if (Array.isArray(data.completedRegions)) {
+      state.completedRegions = [...new Set(data.completedRegions.filter((x) => typeof x === 'string'))];
+    }
+    if (data.dishMastery && typeof data.dishMastery === 'object') {
+      state.dishMastery = { ...data.dishMastery };
+    }
+    if (typeof data.currentRegionId === 'string' && getRegion(data.currentRegionId)) {
+      state.currentRegionId = data.currentRegionId;
+    }
+    if (Number.isFinite(data.freshBuffCharges) && data.freshBuffCharges >= 0) {
+      state.freshBuffCharges = Math.floor(data.freshBuffCharges);
+    }
+    if (Array.isArray(data.diarioCompletedIds)) {
+      state.diarioCompletedIds = [...new Set(data.diarioCompletedIds.filter((x) => typeof x === 'string'))];
+    }
+    if (typeof data.lang === 'string' && Object.values(LANGUAGES).includes(data.lang)) {
+      state.lang = data.lang;
+    }
+    return state;
+  }
+
   return {
     getState: () => state,
     dispatch,
     step,
+    hydrateSave,
     getEvents: () => [...events],
     clearEvents: () => {
       events = [];

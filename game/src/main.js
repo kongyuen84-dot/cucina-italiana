@@ -36,6 +36,7 @@ import {
 import { t } from './data/i18n.js';
 import { getMinigameById } from './cooking/registry.js';
 import { createKitchenRenderer } from './render/kitchen-renderer.js';
+import { createMercatoRenderer } from './render/mercato-renderer.js';
 import { createSoundEngine } from './audio/sound-engine.js';
 import {
   isVoiceEnabled,
@@ -45,8 +46,47 @@ import {
   stopSpeaking,
 } from './audio/speech-voice.js';
 
+const SAVE_KEY = 'mercato_del_sole_save_v1';
+
 const sim = createSimulation({ seed: 2025, lang: LANGUAGES.EN });
 const sound = createSoundEngine();
+
+function loadProgress() {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    sim.hydrateSave(parsed);
+  } catch {
+    // Ignore corrupted storage
+  }
+}
+
+function saveProgress() {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const s = sim.getState();
+    localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify({
+        lire: s.lire,
+        totalLire: s.totalLire,
+        unlockedNodes: s.unlockedNodes,
+        completedRegions: s.completedRegions,
+        dishMastery: s.dishMastery,
+        currentRegionId: s.currentRegionId,
+        freshBuffCharges: s.freshBuffCharges,
+        diarioCompletedIds: s.diarioCompletedIds,
+        lang: s.lang,
+      })
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+loadProgress();
 
 const kitchenCanvas = document.getElementById('kitchen-canvas');
 const mgCanvas = document.getElementById('minigame-canvas');
@@ -59,6 +99,7 @@ const hudCity = document.getElementById('hud-city');
 const hudTimer = document.getElementById('hud-timer');
 const hudOrders = document.getElementById('hud-orders');
 const hudLire = document.getElementById('hud-lire');
+const hudFresh = document.getElementById('hud-fresh');
 const hudRep = document.getElementById('hud-rep');
 const orderItalian = document.getElementById('order-italian');
 const orderHint = document.getElementById('order-hint');
@@ -97,6 +138,10 @@ let mercatoIdx = 0;
 let ristoranteIdx = 0;
 let diarioIdx = 0;
 let mercatoSession = null;
+let mercatoRenderer = null;
+let mercatoDrag = null;
+let mercatoVendorBubble = '';
+let mercatoVendorMood = 'neutral';
 let ristoranteSession = null;
 let diarioSession = null;
 
@@ -230,6 +275,7 @@ function processSimEvents(state) {
         } else if (ev.grade !== GRADES.PECCATO) {
           speakItalian('Grazie!', { rate: 0.9, interrupt: true });
         }
+        saveProgress();
         break;
       case EVENTS.ORDER_EXPIRED:
         sound.play('error');
@@ -255,6 +301,7 @@ function processSimEvents(state) {
           speakItalian(node.name.it, { rate: 0.85, interrupt: true });
         }
         renderSkillTree(state);
+        saveProgress();
         break;
       }
       case EVENTS.REGION_STAMP_EARNED: {
@@ -263,6 +310,7 @@ function processSimEvents(state) {
         if (reg) {
           speakItalian(`Bravissimo! ${reg.city.it}!`, { rate: 0.9, interrupt: true });
         }
+        saveProgress();
         break;
       }
       default:
@@ -284,6 +332,11 @@ function syncUI(state) {
     ? `${state.completedOrdersToday}`
     : `${state.completedOrdersToday}/${state.orderTargetToday}`;
   hudLire.textContent = `₤ ${state.lire}`;
+  if (hudFresh) {
+    const charges = state.freshBuffCharges || 0;
+    hudFresh.classList.toggle('hidden', charges <= 0);
+    hudFresh.textContent = `🌿 Fresh +25% (${charges})`;
+  }
   hudRep.textContent = `★ ${state.reputation}`;
 
   document.querySelectorAll('.lang-switch .btn-chip').forEach((btn) => {
@@ -447,72 +500,152 @@ function renderMercatoPanel(state) {
   const sc = ms.scenario;
   const listGloss = sc.listGloss?.[lang] || sc.listGloss?.en || '';
 
+  if (!mercatoVendorBubble) {
+    mercatoVendorBubble =
+      ms.stage === 'shopping' ? 'Buongiorno! Cosa desidera?' : sc.dialoguePromptIt;
+  }
+
+  const pickedIds = ms.picked || [];
+  const targetChips = (sc.targetItems || [])
+    .map((tid) => {
+      const itObj = sc.stallItems.find((x) => x.id === tid);
+      const done = pickedIds.includes(tid);
+      return `<span class="lista-chip ${done ? 'done' : ''}">${done ? '✅' : '○'} ${
+        itObj?.it || tid
+      }</span>`;
+    })
+    .join('');
+
   panelMercato.innerHTML = `
     <div class="immersion-header">
       <div>
         <h3>🛒 Al Mercato — ${sc.regionId.toUpperCase()}</h3>
         <div class="italian-line">"${sc.listIt}" <button id="btn-m-speak" class="btn-chip">🔊</button></div>
         <div class="hint-line">${listGloss}</div>
+        <div class="lista-spesa-row">${targetChips}</div>
       </div>
       <span class="hud-pill gold">₤ ${state.lire}</span>
     </div>
+    <canvas id="mercato-canvas" width="640" height="340"></canvas>
     <div id="mercato-body"></div>
   `;
+
   panelMercato.querySelector('#btn-m-speak')?.addEventListener('click', () => {
     sound.unlock();
     speakItalian(sc.listIt, { rate: 0.85, interrupt: true });
   });
 
-  const body = panelMercato.querySelector('#mercato-body');
-  if (ms.stage === 'shopping') {
-    const grid = document.createElement('div');
-    grid.className = 'stall-grid';
-    for (const item of sc.stallItems) {
-      const picked = ms.pickedIds.includes(item.id);
-      const btn = document.createElement('button');
-      btn.className = `stall-item ${picked ? 'picked' : ''}`;
-      const tr = lang === LANGUAGES.YUE ? item.yue : item.en;
-      btn.innerHTML = `<div style="font-size:22px">${item.icon || '🧺'}</div><div>${item.it}</div><div class="hint-line">${tr}</div>`;
-      btn.addEventListener('click', () => {
-        sound.unlock();
-        sound.play('click');
-        mercatoSession.toggleItem(item.id);
-        speakItalian(item.it, { rate: 0.9, interrupt: true });
-        renderMercatoPanel(sim.getState());
-      });
-      grid.appendChild(btn);
-    }
-    body.appendChild(grid);
+  const mCanvas = panelMercato.querySelector('#mercato-canvas');
+  mercatoRenderer = createMercatoRenderer(mCanvas);
 
-    const confirmBtn = document.createElement('button');
-    confirmBtn.className = 'btn-action primary';
-    confirmBtn.style.marginTop = '12px';
-    confirmBtn.textContent = '✓ Confirm Basket';
-    confirmBtn.addEventListener('click', () => {
-      const res = mercatoSession.confirmBasket();
-      sound.play(res.ok ? 'bene' : 'peccato');
-      if (res.ok && sc.dialoguePromptIt) speakItalian(sc.dialoguePromptIt, { rate: 0.85, interrupt: true });
-      renderMercatoPanel(sim.getState());
+  function drawMercato() {
+    if (!mercatoRenderer || !mercatoSession) return;
+    const cur = mercatoSession.getState();
+    mercatoRenderer.render({
+      regionId: state.currentRegionId || sc.regionId,
+      lang: sim.getState().lang,
+      scenario: sc,
+      pickedIds: cur.picked || [],
+      drag: mercatoDrag,
+      vendorBubble: mercatoVendorBubble,
+      vendorMood: mercatoVendorMood,
     });
-    body.appendChild(confirmBtn);
-    if (ms.basketError) {
-      const err = document.createElement('div');
-      err.className = 'immersion-feedback error';
-      err.style.marginTop = '8px';
-      err.textContent = 'Check your Italian shopping list again!';
-      body.appendChild(err);
+  }
+
+  function tryAddMercatoItem(item) {
+    if (!item || !mercatoSession) return;
+    const cur = mercatoSession.getState();
+    const curPicked = cur.picked || [];
+    if (cur.stage !== 'shopping' || curPicked.includes(item.id)) return;
+
+    if (sc.targetItems.includes(item.id)) {
+      mercatoSession.toggleItem(item.id);
+      sound.play('coin');
+      speakItalian(item.it, { rate: 0.9, interrupt: true });
+      mercatoVendorMood = 'happy';
+      mercatoVendorBubble = `Bravo! ${item.it}!`;
+
+      const updated = mercatoSession.getState();
+      const updPicked = updated.picked || [];
+      const allFound = sc.targetItems.every((id) => updPicked.includes(id));
+      if (allFound) {
+        mercatoSession.confirmBasket();
+        mercatoVendorBubble = sc.dialoguePromptIt;
+        speakItalian(sc.dialoguePromptIt, { rate: 0.85, interrupt: true });
+      }
+      renderMercatoPanel(sim.getState());
+    } else {
+      sound.play('error');
+      speakItalian('No!', { rate: 0.9, interrupt: true });
+      mercatoVendorMood = 'wrong';
+      mercatoVendorBubble =
+        lang === LANGUAGES.YUE
+          ? 'No, non è nella lista! (唔喺清單入面)'
+          : 'No, non è nella lista! (Not on list)';
+      drawMercato();
     }
-  } else {
+  }
+
+  if (ms.stage === 'shopping') {
+    mCanvas.addEventListener('pointerdown', (ev) => {
+      sound.unlock();
+      const pt = getCanvasPoint(mCanvas, ev);
+      const hit = mercatoRenderer.hitTestItem(pt.x, pt.y, sc.stallItems);
+      if (hit && !(mercatoSession.getState().picked || []).includes(hit.item.id)) {
+        mercatoDrag = {
+          item: hit.item,
+          startX: pt.x,
+          startY: pt.y,
+          x: pt.x,
+          y: pt.y,
+          moved: false,
+        };
+        drawMercato();
+      }
+    });
+
+    mCanvas.addEventListener('pointermove', (ev) => {
+      if (!mercatoDrag) return;
+      const pt = getCanvasPoint(mCanvas, ev);
+      if (Math.hypot(pt.x - mercatoDrag.startX, pt.y - mercatoDrag.startY) > 6) {
+        mercatoDrag.moved = true;
+      }
+      mercatoDrag.x = pt.x;
+      mercatoDrag.y = pt.y;
+      drawMercato();
+    });
+
+    const endDrag = (ev) => {
+      if (!mercatoDrag) return;
+      const pt = getCanvasPoint(mCanvas, ev);
+      const dragged = mercatoDrag;
+      mercatoDrag = null;
+      if (!dragged.moved || mercatoRenderer.isOverBasket(pt.x, pt.y)) {
+        tryAddMercatoItem(dragged.item);
+      } else {
+        drawMercato();
+      }
+    };
+    mCanvas.addEventListener('pointerup', endDrag);
+    mCanvas.addEventListener('pointercancel', endDrag);
+  }
+
+  drawMercato();
+
+  const body = panelMercato.querySelector('#mercato-body');
+  if (ms.stage !== 'shopping') {
     const dlgGloss = sc.dialogueGloss?.[lang] || sc.dialogueGloss?.en || '';
     body.innerHTML = `
-      <div class="italian-line" style="margin-bottom:4px">Venditore: "${sc.dialoguePromptIt}"</div>
+      <div class="italian-line" style="margin-bottom:4px">Alla Cassa! Venditore: "${sc.dialoguePromptIt}"</div>
       <div class="hint-line" style="margin-bottom:10px">${dlgGloss}</div>
       <div class="dialogue-options" id="m-opts"></div>
     `;
     const optsEl = body.querySelector('#m-opts');
     sc.options.forEach((opt, idx) => {
       const btn = document.createElement('button');
-      btn.className = `dialogue-btn ${ms.done ? (opt.correct ? 'correct' : ms.chosenIndex === idx ? 'wrong' : '') : ''}`;
+      btn.className = `dialogue-btn ${
+        ms.done ? (opt.correct ? 'correct' : ms.selectedOption === idx ? 'wrong' : '') : ''
+      }`;
       btn.disabled = ms.done;
       const tr = lang === LANGUAGES.YUE ? opt.yue : opt.en;
       btn.innerHTML = `<strong>${opt.it}</strong><br/><span class="hint-line">${tr}</span>`;
@@ -522,7 +655,11 @@ function renderMercatoPanel(state) {
         speakItalian(opt.it, { rate: 0.88, interrupt: true });
         if (res.correct && res.coinsEarned) {
           state.lire += res.coinsEarned + (state.talentBonuses?.mercatoBonus || 0);
+          state.freshBuffCharges = 3;
+          saveProgress();
         }
+        mercatoVendorMood = res.correct ? 'happy' : 'wrong';
+        mercatoVendorBubble = res.correct ? 'Perfetto! Grazie mille!' : 'Mmm, riprova!';
         renderMercatoPanel(sim.getState());
         syncUI(sim.getState());
       });
@@ -532,7 +669,9 @@ function renderMercatoPanel(state) {
       const fb = document.createElement('div');
       fb.className = `immersion-feedback ${ms.correct ? '' : 'error'}`;
       fb.style.marginTop = '10px';
-      fb.textContent = `${ms.feedback?.[lang] || ms.feedback?.en || ''} ${ms.correct ? `(+₤${ms.coinsEarned})` : ''}`;
+      fb.textContent = `${ms.feedback?.[lang] || ms.feedback?.en || ''} ${
+        ms.correct ? `(+₤${ms.coinsEarned + (state.talentBonuses?.mercatoBonus || 0)})` : ''
+      }`;
       body.appendChild(fb);
       const nextBtn = document.createElement('button');
       nextBtn.className = 'btn-action primary';
@@ -541,6 +680,8 @@ function renderMercatoPanel(state) {
       nextBtn.addEventListener('click', () => {
         mercatoIdx = (mercatoIdx + 1) % MERCATO_SCENARIOS.length;
         mercatoSession = createMercatoSession(MERCATO_SCENARIOS[mercatoIdx]);
+        mercatoVendorBubble = '';
+        mercatoVendorMood = 'neutral';
         renderMercatoPanel(sim.getState());
       });
       body.appendChild(nextBtn);
@@ -576,7 +717,7 @@ function renderRistorantePanel(state) {
   const optsEl = panelRistorante.querySelector('#r-opts');
   sc.options.forEach((opt, idx) => {
     const btn = document.createElement('button');
-    btn.className = `dialogue-btn ${rs.done ? (opt.correct ? 'correct' : rs.chosenIndex === idx ? 'wrong' : '') : ''}`;
+    btn.className = `dialogue-btn ${rs.done ? (opt.correct ? 'correct' : rs.selectedOption === idx ? 'wrong' : '') : ''}`;
     btn.disabled = rs.done;
     const tr = lang === LANGUAGES.YUE ? opt.yue : opt.en;
     btn.innerHTML = `<strong>${opt.it}</strong><br/><span class="hint-line">${tr}</span>`;
@@ -651,7 +792,7 @@ function renderDiarioPanel(state) {
   }
 
   const poolEl = panelDiario.querySelector('#d-pool');
-  ds.pool.forEach((tile, tileIdx) => {
+  (ds.tiles || []).forEach((tile, tileIdx) => {
     const b = document.createElement('button');
     b.className = `word-tile ${tile.used ? 'used' : ''}`;
     b.disabled = tile.used || ds.done;
@@ -676,12 +817,16 @@ function renderDiarioPanel(state) {
     if (res.correct) {
       speakItalian(pz.sentenceIt, { rate: 0.85, interrupt: true });
       if (res.coinsEarned) state.lire += res.coinsEarned;
+      if (pz.id && !state.diarioCompletedIds.includes(pz.id)) {
+        state.diarioCompletedIds.push(pz.id);
+      }
+      saveProgress();
     }
     renderDiarioPanel(sim.getState());
     syncUI(sim.getState());
   });
 
-  if (ds.checked) {
+  if (ds.done || ds.attempts > 0) {
     const footer = panelDiario.querySelector('#d-footer');
     const note = pz.grammarNote?.[lang] || pz.grammarNote?.en || '';
     footer.innerHTML = `
@@ -932,11 +1077,16 @@ function renderCityHub(state) {
   if (promptEl) promptEl.textContent = t('hub.chooseActivity', lang, { city: cityLabel });
   if (badgeEl) badgeEl.textContent = `${state.completedRegions.length} / ${ITALY_REGIONS.length} Stamps`;
 
+  const freshTag =
+    (state.freshBuffCharges || 0) > 0
+      ? ` <span class="hud-pill olive">🌿 +25% (${state.freshBuffCharges})</span>`
+      : '';
+  const diarioCount = (state.diarioCompletedIds || []).length;
   const activities = [
     {
       mode: IMMERSION_MODES.CUCINA,
       icon: '🍳',
-      title: t('mode.cucina', lang),
+      title: `${t('mode.cucina', lang)}${freshTag}`,
       desc: t('hub.cucinaDesc', lang),
       primary: true,
     },
@@ -955,7 +1105,7 @@ function renderCityHub(state) {
     {
       mode: IMMERSION_MODES.DIARIO,
       icon: '📓',
-      title: t('mode.diario', lang),
+      title: `${t('mode.diario', lang)} <span class="hud-pill">${diarioCount}/${DIARIO_PUZZLES.length}</span>`,
       desc: t('hub.diarioDesc', lang),
     },
   ];
@@ -979,12 +1129,25 @@ function renderCityHub(state) {
   }
 }
 
-function getBranchNodePos(node) {
-  const localCol = (node.col ?? 0) % 2;
-  return {
-    x: localCol === 0 ? 120 : 300,
-    y: 52 + (node.row ?? 0) * 76,
-  };
+function computeDecisionTreePositions(branchNodes, canvasW = 460) {
+  const byRow = new Map();
+  for (const n of branchNodes) {
+    const r = n.row ?? 0;
+    if (!byRow.has(r)) byRow.set(r, []);
+    byRow.get(r).push(n);
+  }
+  const rows = [...byRow.keys()].sort((a, b) => a - b);
+  const posMap = new Map();
+  rows.forEach((r, tierIdx) => {
+    const group = byRow.get(r).sort((a, b) => (a.col ?? 0) - (b.col ?? 0));
+    const count = group.length;
+    const y = 48 + tierIdx * 86;
+    group.forEach((node, idx) => {
+      const x = Math.round(((idx + 1) / (count + 1)) * canvasW);
+      posMap.set(node.id, { x, y });
+    });
+  });
+  return posMap;
 }
 
 function renderSkillTree(state) {
@@ -998,7 +1161,7 @@ function renderSkillTree(state) {
   if (!svgEl || !nodesLayer || !inspectorEl) return;
 
   const lang = state.lang;
-  if (titleEl) titleEl.textContent = `🌳 ${t('tree.title', lang)}`;
+  if (titleEl) titleEl.textContent = t('tree.title', lang);
   if (coinsEl) coinsEl.textContent = `₤ ${state.lire}`;
 
   const branches = Array.isArray(SKILL_BRANCHES)
@@ -1048,33 +1211,37 @@ function renderSkillTree(state) {
 
   const branchNodes = SKILL_NODES.filter((n) => n.branch === activeTalentBranch);
   const branchIds = new Set(branchNodes.map((n) => n.id));
+  const posMap = computeDecisionTreePositions(branchNodes, 460);
 
-  // Draw clean non-crossing SVG edges ONLY within active branch
+  // Draw crisp 90-degree orthogonal flowchart elbow connectors (M x1 y1 V midY H x2 V y2)
   const paths = [];
+  const halfH = 22;
   for (const edge of SKILL_EDGES) {
     if (!branchIds.has(edge.from) || !branchIds.has(edge.to)) continue;
-    const fromNode = getSkillNode(edge.from);
-    const toNode = getSkillNode(edge.to);
-    if (!fromNode || !toNode) continue;
-    const p1 = getBranchNodePos(fromNode);
-    const p2 = getBranchNodePos(toNode);
-    const midY = (p1.y + p2.y) / 2;
+    const p1 = posMap.get(edge.from);
+    const p2 = posMap.get(edge.to);
+    if (!p1 || !p2) continue;
+    const y1 = p1.y + halfH;
+    const y2 = p2.y - halfH;
+    const midY = Math.round((y1 + y2) / 2);
     const fromUnl = state.unlockedNodes.includes(edge.from);
     const toUnl = state.unlockedNodes.includes(edge.to);
     const toAff = !toUnl && canUnlockNode(edge.to, state.unlockedNodes, state.lire).ok;
-    const stroke = fromUnl && toUnl ? '#84bd4d' : toAff ? '#e6b13c' : '#7a5c45';
+    const stroke = fromUnl && toUnl ? '#3b8c52' : toAff ? '#d9822b' : '#bfa588';
+    const d = `M ${p1.x} ${y1} V ${midY} H ${p2.x} V ${y2}`;
     paths.push(
-      `<path d="M${p1.x},${p1.y} C${p1.x},${midY} ${p2.x},${midY} ${p2.x},${p2.y}" fill="none" stroke="${stroke}" stroke-width="${
-        fromUnl && toUnl ? 3 : 2
-      }" ${fromUnl && toUnl ? '' : 'stroke-dasharray="4,4"'} />`
+      `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" ${
+        fromUnl && toUnl ? '' : 'stroke-dasharray="6,5"'
+      } />`
     );
   }
   svgEl.innerHTML = paths.join('');
 
-  // Render active branch's 9 spacious RPG nodes
+  // Render minimalist breathable Decision Tree node pills
   nodesLayer.innerHTML = '';
   for (const node of branchNodes) {
-    const pos = getBranchNodePos(node);
+    const pos = posMap.get(node.id);
+    if (!pos) continue;
     const unlocked = state.unlockedNodes.includes(node.id);
     const check = canUnlockNode(node.id, state.unlockedNodes, state.lire);
     const recipe = node.dishId ? getRecipe(node.dishId) : null;
@@ -1083,20 +1250,19 @@ function renderSkillTree(state) {
       recipe?.icon ||
       (node.kind === 'capstone' ? '👑' : node.kind === 'talent' ? '⚡' : '🍽️');
     const shortName = recipe?.name?.it || node.name?.it || node.id;
-    const crossReqs = (node.requires || []).filter((r) => !branchIds.has(r));
+    const statusBadge = unlocked ? '✓' : check.ok ? `₤${node.costCoins}` : '🔒';
 
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `rpg-node kind-${node.kind || 'dish'} ${
+    btn.className = `dt-node kind-${node.kind || 'dish'} ${
       unlocked ? 'unlocked' : check.ok ? 'affordable' : 'locked'
     } ${selectedTalentNodeId === node.id ? 'selected' : ''}`;
     btn.style.left = `${pos.x}px`;
     btn.style.top = `${pos.y}px`;
-    btn.style.width = '112px';
     btn.innerHTML = `
-      <span class="rpg-node-icon">${icon}</span>
-      <span class="rpg-node-label" style="max-width:104px">${shortName}</span>
-      ${crossReqs.length ? `<span class="cross-req-pill">+ ${crossReqs[0]}</span>` : ''}
+      <span>${icon}</span>
+      <span class="dt-node-name">${shortName}</span>
+      <span class="dt-node-status">${statusBadge}</span>
     `;
     btn.addEventListener('click', () => {
       sound.unlock();
@@ -1452,6 +1618,21 @@ if (btnCloseSkillTree) btnCloseSkillTree.addEventListener('click', toggleSkillTr
 
 document.getElementById('btn-title-quaderno').addEventListener('click', toggleQuaderno);
 document.getElementById('btn-close-quaderno').addEventListener('click', toggleQuaderno);
+
+const btnResetSave = document.getElementById('btn-reset-save');
+if (btnResetSave) {
+  btnResetSave.addEventListener('click', () => {
+    if (typeof window !== 'undefined' && !window.confirm('Reset all saved progress?')) return;
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.removeItem(SAVE_KEY);
+    } catch {
+      // ignore
+    }
+    sim.reset();
+    selectedStartRegionId = sim.getState().currentRegionId;
+    syncUI(sim.getState());
+  });
+}
 
 document.querySelectorAll('.lang-switch .btn-chip').forEach((btn) => {
   btn.addEventListener('click', () => {

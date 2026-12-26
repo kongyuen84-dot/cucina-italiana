@@ -13,6 +13,7 @@
         <button id="btn-city-hub" class="btn-chip">← City</button>
         <button id="hud-city" class="btn-chip city-badge" title="Open Italy Map">🏛️ Roma · Lazio</button>
         <span id="hud-lire" class="hud-pill gold">₤ 0</span>
+        <span id="hud-fresh" class="hud-pill olive hidden">🌿 Fresh +25% (0)</span>
         <span id="hud-timer" class="hud-pill">01:30</span>
         <span id="hud-orders" class="hud-pill">0/4</span>
         <span id="hud-rep" class="hud-pill olive">★ 75</span>
@@ -24,7 +25,7 @@
           <button class="btn-chip" data-lang="it">IT</button>
         </div>
         <button id="btn-skill-tree" class="btn-chip btn-tree">
-          🌳 <span id="btn-skill-tree-label">Skill Tree</span>
+          🌳 <span id="btn-skill-tree-label">Recipe Tree</span>
           <span id="skill-tree-dot" class="notif-dot hidden"></span>
         </button>
         <button id="btn-mute" class="btn-chip" title="Sound">🔊</button>
@@ -110,7 +111,10 @@
 
               <div class="passport-footer">
                 <span id="passport-recipes-count" class="hud-pill gold">2/24 Recipes</span>
-                <button id="btn-title-quaderno" class="btn-chip">📖 Quaderno</button>
+                <div style="display:flex;gap:6px">
+                  <button id="btn-title-quaderno" class="btn-chip">📖 Quaderno</button>
+                  <button id="btn-reset-save" class="btn-chip" title="Reset saved progress">🔄 Reset Save</button>
+                </div>
               </div>
             </div>
           </div>
@@ -131,7 +135,7 @@
           <div id="hub-activities-grid" class="hub-activities-grid"></div>
           <div class="hub-footer-actions">
             <button id="btn-hub-map" class="btn-action secondary">🗺️ Switch City</button>
-            <button id="btn-hub-tree" class="btn-action">🌳 Talent Tree</button>
+            <button id="btn-hub-tree" class="btn-action">🌳 Recipe Tree</button>
             <button id="btn-hub-quaderno" class="btn-action">📖 Quaderno</button>
           </div>
         </div>
@@ -164,7 +168,7 @@
           <div id="upgrades-list" class="upgrades-grid"></div>
           <div class="modal-actions">
             <button id="btn-summary-map" class="btn-action secondary">🗺️ Next City on Map</button>
-            <button id="btn-summary-tree" class="btn-action secondary">🌳 Albero della Cucina</button>
+            <button id="btn-summary-tree" class="btn-action secondary">🌳 Recipe Tree</button>
             <button id="btn-next-day" class="btn-action primary large">Continue →</button>
           </div>
         </div>
@@ -181,12 +185,17 @@
         </div>
       </section>
 
-      <!-- Albero dei Talenti (4-Tab Simplified RPG Talent Tree) Overlay -->
+      <!-- Recipe Tree (Albero delle Ricette) Overlay -->
       <section id="overlay-skill-tree" class="overlay hidden">
-        <div class="modal-card xwide pixel-panel">
+        <div class="modal-card xwide pixel-panel recipe-tree-modal">
+          <div class="tricolore-ribbon" aria-hidden="true">
+            <span class="tri-green"></span>
+            <span class="tri-white"></span>
+            <span class="tri-red"></span>
+          </div>
           <div class="minigame-header">
             <div class="mg-title-group">
-              <h2 id="skill-tree-title">🌳 Albero dei Talenti</h2>
+              <h2 id="skill-tree-title">🌳 Recipe Tree</h2>
               <span id="skill-tree-coins" class="hud-pill gold">₤ 0</span>
             </div>
             <button id="btn-close-skill-tree" class="btn-chip">✕ Close</button>
@@ -196,7 +205,7 @@
           <div class="talent-tree-layout">
             <div class="talent-canvas-scroll">
               <div id="talent-canvas" class="talent-canvas branch-canvas">
-                <svg id="talent-edges-svg" class="talent-edges branch-edges" viewBox="0 0 420 560"></svg>
+                <svg id="talent-edges-svg" class="talent-edges branch-edges" viewBox="0 0 460 620"></svg>
                 <div id="talent-nodes-layer" class="talent-nodes-layer"></div>
               </div>
             </div>
