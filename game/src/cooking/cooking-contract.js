@@ -188,12 +188,128 @@ export function updateFloaters(floaters, dt) {
 
 export function drawFloaters(ctx, floaters) {
   if (!ctx.fillText) return;
-  ctx.font = 'bold 14px monospace';
+  ctx.font = 'bold 16px "Trebuchet MS", system-ui, sans-serif';
   ctx.textAlign = 'center';
   for (const f of floaters) {
-    ctx.fillStyle = COOKING_PALETTE.ESPRESSO;
-    ctx.fillText(f.text, Math.round(f.x) + 1, Math.round(f.y) + 1);
+    if (ctx.strokeText) {
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#2f1a10';
+      ctx.strokeText(f.text, Math.round(f.x), Math.round(f.y));
+    } else {
+      ctx.fillStyle = '#2f1a10';
+      ctx.fillText(f.text, Math.round(f.x) + 1, Math.round(f.y) + 1);
+    }
     ctx.fillStyle = f.color;
     ctx.fillText(f.text, Math.round(f.x), Math.round(f.y));
+  }
+}
+
+// --- Good Pizza / Cooking Fever HD 2D Cartoon drawing helpers (headless-safe) ---
+
+export const INK = '#2f1a10';
+
+export function roundRectPath(ctx, x, y, w, h, r = 10) {
+  const rad = Math.min(r, w / 2, h / 2);
+  if (ctx.beginPath && ctx.moveTo && ctx.quadraticCurveTo) {
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
+    if (ctx.closePath) ctx.closePath();
+    return true;
+  }
+  return false;
+}
+
+export function drawCartoonRect(ctx, x, y, w, h, r, fill, stroke = INK, lineWidth = 2.8, highlight = null) {
+  if (roundRectPath(ctx, x, y, w, h, r)) {
+    ctx.fillStyle = fill;
+    if (ctx.fill) ctx.fill();
+    if (highlight) {
+      ctx.fillStyle = highlight;
+      ctx.fillRect(x + Math.max(6, r * 0.6), y + 3, Math.max(4, w - Math.max(12, r * 1.2)), 4);
+    }
+    if (stroke && ctx.stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+    }
+  } else {
+    drawPixelBox(ctx, x, y, w, h, fill, stroke || INK, highlight);
+  }
+}
+
+export function drawCartoonKitchenBg(ctx, w = CANVAS_W, h = CANVAS_H) {
+  if ('imageSmoothingEnabled' in ctx) ctx.imageSmoothingEnabled = true;
+  // Warm cream kitchen wall
+  ctx.fillStyle = '#fdf4e3';
+  ctx.fillRect(0, 0, w, h);
+  // Subtle Majolica tile grid
+  const tile = 32;
+  ctx.strokeStyle = 'rgba(200, 155, 110, 0.22)';
+  ctx.lineWidth = 1.5;
+  for (let y = 0; y < h; y += tile) {
+    for (let x = 0; x < w; x += tile) {
+      if (ctx.strokeRect) ctx.strokeRect(x, y, tile, tile);
+      if (((x / tile) + (y / tile)) % 2 === 0) {
+        ctx.fillStyle = 'rgba(230, 177, 60, 0.08)';
+        ctx.fillRect(x + 12, y + 12, 8, 8);
+      }
+    }
+  }
+  // Warm butcher-block counter trim at bottom
+  ctx.fillStyle = '#c85a32';
+  ctx.fillRect(0, h - 22, w, 22);
+  ctx.fillStyle = INK;
+  ctx.fillRect(0, h - 24, w, 3);
+}
+
+export function drawCartoonTimerBar(ctx, timeLeft, timeLimit) {
+  const pct = clamp(timeLimit > 0 ? timeLeft / timeLimit : 0, 0, 1);
+  const x = 18;
+  const y = 12;
+  const w = CANVAS_W - 36;
+  const h = 16;
+  drawCartoonRect(ctx, x, y, w, h, 8, '#3b2417', INK, 2.5);
+  const fillW = Math.round((w - 6) * pct);
+  if (fillW > 4) {
+    const col = pct > 0.4 ? '#f2b830' : pct > 0.2 ? '#e6732c' : '#e0412d';
+    drawCartoonRect(ctx, x + 3, y + 3, fillW, h - 6, 5, col, null, 0, 'rgba(255,255,255,0.45)');
+  }
+}
+
+export function drawCartoonBadge(ctx, text, x = 18, y = CANVAS_H - 36) {
+  drawCartoonRect(ctx, x, y, 148, 26, 10, '#fff7e6', INK, 2.5);
+  if (ctx.fillText) {
+    ctx.font = 'bold 13px "Trebuchet MS", system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = INK;
+    ctx.fillText(text, x + 12, y + 17);
+  }
+}
+
+export function drawCartoonParticles(ctx, particles) {
+  for (const p of particles) {
+    const r = Math.max(2, (p.size || 4) * clamp(p.life / (p.maxLife || 0.65), 0.35, 1));
+    if (ctx.beginPath && ctx.arc) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      if (ctx.fill) ctx.fill();
+      if (ctx.stroke) {
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+    } else {
+      ctx.fillStyle = p.color;
+      ctx.fillRect(Math.round(p.x - r), Math.round(p.y - r), Math.round(r * 2), Math.round(r * 2));
+    }
   }
 }

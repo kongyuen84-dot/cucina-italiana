@@ -46,104 +46,239 @@ function normalizeItalianSentence(str) {
 
 export function createMercatoSession(scenario) {
   const targets = Array.isArray(scenario?.targetItems) ? scenario.targetItems.slice() : [];
-  const targetSet = new Set(targets);
+  const targetCounts = {};
+  if (scenario?.targetCounts && typeof scenario.targetCounts === 'object') {
+    for (const [k, v] of Object.entries(scenario.targetCounts)) {
+      const n = Math.max(1, Math.floor(Number(v) || 1));
+      targetCounts[k] = n;
+    }
+  } else {
+    targets.forEach((id, idx) => {
+      // Deterministic quantity 1..3 per target item (first item 2, others 1..2 for snappy play)
+      const h = hashSeed(`${scenario?.id || 'mercato'}:${id}:${idx}`);
+      targetCounts[id] = idx === 0 ? 2 : 1 + (h % 2);
+    });
+  }
+
+  const basketCounts = {};
+  for (const id of Object.keys(targetCounts)) {
+    basketCounts[id] = 0;
+  }
+
+  const priceEur =
+    Number.isFinite(scenario?.priceEur) && scenario.priceEur >= 2
+      ? Math.floor(scenario.priceEur)
+      : 4 + (hashSeed(scenario?.id || 'mercato_price') % 8); // 4..11
 
   const state = {
     scenario,
-    stage: 'pick', // 'pick' | 'dialogue' | 'done'
+    stage: 'shopping', // 'shopping' | 'checkout' | 'done'
+    targetItems: Object.keys(targetCounts),
+    targetCounts,
+    basketCounts,
+    basketHistory: [],
     picked: [],
-    targetItems: targets,
     basketCorrect: false,
-    selectedOption: null,
+    priceEur,
+    paidEur: 0,
+    coinsPlaced: [],
+    haggled: false,
+    haggleSuccess: false,
     done: false,
     correct: false,
     coinsEarned: 0,
-    feedback: null,
     attempts: 0,
   };
 
-  function checkBasketMatch() {
-    const pickedSet = new Set(state.picked);
-    const missing = targets.filter((id) => !pickedSet.has(id));
-    const extra = state.picked.filter((id) => !targetSet.has(id));
-    const ok = missing.length === 0 && extra.length === 0;
-    state.basketCorrect = ok;
-    return { ok, missing, extra };
+  function isAllMatched() {
+    const keys = Object.keys(state.targetCounts);
+    if (keys.length === 0) return true;
+    return keys.every((id) => (state.basketCounts[id] || 0) === state.targetCounts[id]);
+  }
+
+  function syncPicked() {
+    state.picked = Object.keys(state.basketCounts).filter((id) => (state.basketCounts[id] || 0) > 0);
+    state.basketCorrect = isAllMatched();
   }
 
   function getState() {
     return {
       scenario: state.scenario,
       stage: state.stage,
-      picked: state.picked.slice(),
       targetItems: state.targetItems.slice(),
+      targetCounts: { ...state.targetCounts },
+      basketCounts: { ...state.basketCounts },
+      basketHistory: state.basketHistory.slice(),
+      picked: state.picked.slice(),
       basketCorrect: state.basketCorrect,
-      selectedOption: state.selectedOption,
+      priceEur: state.priceEur,
+      paidEur: state.paidEur,
+      coinsPlaced: state.coinsPlaced.slice(),
+      haggled: state.haggled,
+      haggleSuccess: state.haggleSuccess,
       done: state.done,
       correct: state.correct,
       coinsEarned: state.coinsEarned,
-      feedback: state.feedback,
       attempts: state.attempts,
     };
   }
 
-  function toggleItem(itemId) {
-    if (state.done || state.stage !== 'pick') {
-      return { picked: state.picked.slice(), basketCorrect: state.basketCorrect, stage: state.stage };
+  function addItem(itemId) {
+    if (state.done || state.stage !== 'shopping') {
+      return {
+        ok: false,
+        wrongItem: false,
+        overCount: false,
+        count: state.basketCounts[itemId] || 0,
+        needed: state.targetCounts[itemId] || 0,
+        allMatched: isAllMatched(),
+      };
     }
-    const idx = state.picked.indexOf(itemId);
-    if (idx >= 0) {
-      state.picked.splice(idx, 1);
-    } else {
-      state.picked.push(itemId);
+    const needed = state.targetCounts[itemId] || 0;
+    const cur = state.basketCounts[itemId] || 0;
+    if (needed <= 0) {
+      state.attempts += 1;
+      return { ok: false, wrongItem: true, overCount: false, count: cur, needed: 0, allMatched: isAllMatched() };
     }
-    checkBasketMatch();
-    return { picked: state.picked.slice(), basketCorrect: state.basketCorrect, stage: state.stage };
+    if (cur >= needed) {
+      state.attempts += 1;
+      return { ok: false, wrongItem: false, overCount: true, count: cur, needed, allMatched: isAllMatched() };
+    }
+    state.basketCounts[itemId] = cur + 1;
+    state.basketHistory.push(itemId);
+    syncPicked();
+    return {
+      ok: true,
+      wrongItem: false,
+      overCount: false,
+      count: state.basketCounts[itemId],
+      needed,
+      allMatched: state.basketCorrect,
+    };
+  }
+
+  function removeItem(itemId) {
+    if (state.done || state.stage !== 'shopping') {
+      return { ok: false, count: 0, allMatched: isAllMatched() };
+    }
+    const targetId = itemId || state.basketHistory[state.basketHistory.length - 1];
+    if (!targetId) return { ok: false, count: 0, allMatched: isAllMatched() };
+    const cur = state.basketCounts[targetId] || 0;
+    if (cur <= 0) return { ok: false, count: 0, allMatched: isAllMatched() };
+    state.basketCounts[targetId] = cur - 1;
+    const hIdx = state.basketHistory.lastIndexOf(targetId);
+    if (hIdx >= 0) state.basketHistory.splice(hIdx, 1);
+    syncPicked();
+    return { ok: true, itemId: targetId, count: state.basketCounts[targetId], allMatched: state.basketCorrect };
   }
 
   function confirmBasket() {
     if (state.done) {
-      return { ok: state.basketCorrect, stage: state.stage, missing: [], extra: [] };
+      return { ok: state.basketCorrect, stage: state.stage, priceEur: state.priceEur, missing: [] };
     }
-    const res = checkBasketMatch();
-    if (res.ok) {
-      state.stage = 'dialogue';
+    const missing = Object.keys(state.targetCounts).filter(
+      (id) => (state.basketCounts[id] || 0) < state.targetCounts[id]
+    );
+    const ok = isAllMatched();
+    if (ok) {
+      state.stage = 'checkout';
     } else {
       state.attempts += 1;
     }
-    return { ok: res.ok, stage: state.stage, missing: res.missing, extra: res.extra };
+    return { ok, stage: state.stage, priceEur: state.priceEur, missing };
   }
 
-  function chooseDialogue(optionIndex) {
+  function addCoin(value) {
+    if (state.done || state.stage !== 'checkout') {
+      return { paidEur: state.paidEur, priceEur: state.priceEur, coinsPlaced: state.coinsPlaced.slice() };
+    }
+    const v = Number(value);
+    if (v !== 1 && v !== 2 && v !== 5) {
+      return { paidEur: state.paidEur, priceEur: state.priceEur, coinsPlaced: state.coinsPlaced.slice() };
+    }
+    state.coinsPlaced.push(v);
+    state.paidEur += v;
+    return { paidEur: state.paidEur, priceEur: state.priceEur, coinsPlaced: state.coinsPlaced.slice() };
+  }
+
+  function clearCoins() {
+    if (state.done || state.stage !== 'checkout') {
+      return { paidEur: state.paidEur, priceEur: state.priceEur, coinsPlaced: state.coinsPlaced.slice() };
+    }
+    state.coinsPlaced.length = 0;
+    state.paidEur = 0;
+    return { paidEur: 0, priceEur: state.priceEur, coinsPlaced: [] };
+  }
+
+  function tryHaggle() {
+    if (state.done || state.stage !== 'checkout' || state.haggled) {
+      return { ok: false, newPrice: state.priceEur, lineIt: 'Prezzo già deciso!' };
+    }
+    state.haggled = true;
+    if (state.priceEur > 2) {
+      state.priceEur -= 1;
+      state.haggleSuccess = true;
+      return { ok: true, newPrice: state.priceEur, lineIt: 'Va bene, uno sconto per te!' };
+    }
+    return { ok: false, newPrice: state.priceEur, lineIt: 'Mi dispiace, prezzo fisso!' };
+  }
+
+  function pay() {
     if (state.done) {
       return {
+        ok: state.correct,
         done: state.done,
         correct: state.correct,
         coinsEarned: state.coinsEarned,
-        feedback: state.feedback,
+        paidEur: state.paidEur,
+        priceEur: state.priceEur,
       };
     }
-    const options = Array.isArray(scenario?.options) ? scenario.options : [];
-    const opt = options[optionIndex] || null;
-    state.selectedOption = optionIndex;
-    state.correct = Boolean(opt && opt.correct);
-    state.done = true;
+    if (state.stage !== 'checkout') {
+      return { ok: false, reason: 'not_checkout', paidEur: state.paidEur, priceEur: state.priceEur };
+    }
+    if (state.paidEur < state.priceEur) {
+      return {
+        ok: false,
+        reason: 'too_low',
+        diff: state.priceEur - state.paidEur,
+        paidEur: state.paidEur,
+        priceEur: state.priceEur,
+      };
+    }
+    if (state.paidEur > state.priceEur) {
+      return {
+        ok: false,
+        reason: 'too_high',
+        diff: state.paidEur - state.priceEur,
+        paidEur: state.paidEur,
+        priceEur: state.priceEur,
+      };
+    }
     state.stage = 'done';
-    state.coinsEarned = state.correct ? (state.attempts === 0 ? 18 : 12) : 4;
-    state.feedback = (opt && opt.feedback) || null;
+    state.done = true;
+    state.correct = true;
+    state.coinsEarned = 10 + (state.haggleSuccess ? 3 : 0);
     return {
-      done: state.done,
-      correct: state.correct,
+      ok: true,
+      done: true,
+      correct: true,
       coinsEarned: state.coinsEarned,
-      feedback: state.feedback,
+      paidEur: state.paidEur,
+      priceEur: state.priceEur,
     };
   }
 
   return {
     getState,
-    toggleItem,
+    addItem,
+    removeItem,
+    toggleItem: addItem,
     confirmBasket,
-    chooseDialogue,
+    addCoin,
+    clearCoins,
+    tryHaggle,
+    pay,
   };
 }
 

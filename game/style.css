@@ -120,7 +120,6 @@ body {
   display: block;
   border: 4px solid var(--wood-dark);
   background: #e5d3b3;
-  image-rendering: pixelated;
   cursor: pointer;
 }
 
@@ -317,7 +316,7 @@ body {
   display: block;
   margin: 0 auto;
   border: 3px solid var(--wood-dark);
-  image-rendering: pixelated;
+  border-radius: 8px;
   touch-action: none;
   cursor: grab;
 }
@@ -345,6 +344,66 @@ body {
   background: #dce8c8;
   border-color: var(--olive);
   text-decoration: line-through;
+}
+
+.euro-checkout-box {
+  background: #fffaf0;
+  border: 3px solid #8f6f4c;
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.euro-coins-tray {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.euro-coin-btn {
+  background: #f9e3a1;
+  color: #361f12;
+  border: 3px solid #8f6f4c;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #6b3e1f;
+}
+
+.euro-coin-btn:hover {
+  background: #ffe999;
+  transform: translateY(-1px);
+}
+
+.euro-bill-btn {
+  background: #dce8c8;
+  border-radius: 6px;
+}
+
+.euro-placed-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 6px 8px;
+  background: var(--cream-dark);
+  border: 2px dashed #8f6f4c;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.euro-placed-chip {
+  background: #f9e3a1;
+  border: 2px solid #6b3e1f;
+  border-radius: 999px;
+  padding: 2px 8px;
 }
 
 .stall-grid {
@@ -749,8 +808,8 @@ body {
   max-width: 480px;
   height: auto;
   border: 3px solid var(--wood-dark);
+  border-radius: 8px;
   background: #f4e8d1;
-  image-rendering: pixelated;
   display: block;
   margin: 0 auto;
   touch-action: none;

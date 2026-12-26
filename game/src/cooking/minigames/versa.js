@@ -5,16 +5,18 @@ import {
   CANVAS_W,
   CANVAS_H,
   COOKING_PALETTE as P,
+  INK,
   clamp,
   gradeFromScore,
   normalizeDt,
   normalizeImmersionLevel,
-  drawTiledKitchenBg,
-  drawPixelBox,
-  drawTimerBar,
+  drawCartoonKitchenBg,
+  drawCartoonRect,
+  drawCartoonTimerBar,
+  drawCartoonBadge,
   spawnParticles,
   updateParticles,
-  drawParticles,
+  drawCartoonParticles,
   spawnFloater,
   updateFloaters,
   drawFloaters,
@@ -127,82 +129,86 @@ export const versaMinigame = {
   },
 
   render(ctx, state) {
-    drawTiledKitchenBg(ctx);
-    drawTimerBar(ctx, state.timeLeft, state.timeLimit);
+    drawCartoonKitchenBg(ctx);
+    drawCartoonTimerBar(ctx, state.timeLeft, state.timeLimit);
 
-    const liquidColor = state.isOil ? P.GOLD : '#3b2116';
-    const cremaColor = state.isOil ? P.GOLD_BRIGHT : '#c48341';
+    const liquidColor = state.isOil ? '#e6a825' : '#3d1f12';
+    const cremaColor = state.isOil ? '#ffe27a' : '#cf8a42';
 
-    // Moka pot (top-left tilted when pouring)
+    // Classic cel-shaded Italian Moka pot that tilts smoothly when pouring
     const potX = state.pouring ? 156 : 126;
     const potY = state.pouring ? 44 : 52;
-    drawPixelBox(ctx, potX, potY, 56, 62, P.STEEL_LIGHT, P.ESPRESSO, P.WHITE);
-    // Moka lid knob
-    drawPixelBox(ctx, potX + 20, potY - 10, 16, 10, P.ESPRESSO, P.ESPRESSO);
-    // Moka handle
-    drawPixelBox(ctx, potX - 16, potY + 12, 16, 36, P.ESPRESSO, P.ESPRESSO);
-    // Spout
-    drawPixelBox(ctx, potX + 54, potY + 16, 22, 12, P.STEEL_LIGHT, P.ESPRESSO);
-
-    // Pouring stream
-    if (state.pouring) {
-      const streamX = 236;
-      const streamTop = potY + 26;
-      const cupBottom = 248;
-      const liquidTop = cupBottom - Math.round(clamp(state.level, 0, 1) * 104);
-      ctx.fillStyle = liquidColor;
-      ctx.fillRect(streamX, streamTop, 8, Math.max(8, liquidTop - streamTop));
-      ctx.fillStyle = cremaColor;
-      ctx.fillRect(streamX + 2, streamTop, 3, Math.max(8, liquidTop - streamTop));
+    if (ctx.save) ctx.save();
+    if (ctx.translate && ctx.rotate) {
+      ctx.translate(potX + 30, potY + 32);
+      ctx.rotate(state.pouring ? 0.34 : 0);
+      ctx.translate(-(potX + 30), -(potY + 32));
     }
+    // Moka handle
+    drawCartoonRect(ctx, potX - 18, potY + 12, 20, 38, 8, '#3b2417', INK, 2.6);
+    // Moka metallic octagonal body
+    drawCartoonRect(ctx, potX, potY, 60, 64, 10, '#cfd8e2', INK, 3, '#ffffff');
+    // Lid knob
+    drawCartoonRect(ctx, potX + 20, potY - 12, 20, 12, 5, '#3b2417', INK, 2.5);
+    // Spout
+    drawCartoonRect(ctx, potX + 56, potY + 14, 24, 14, 6, '#cfd8e2', INK, 2.6, '#ffffff');
+    if (ctx.restore) ctx.restore();
 
-    // Espresso cup / ceramic bowl
+    // Glossy curved pouring stream
     const cupX = 186;
     const cupY = 140;
     const cupW = 108;
     const cupH = 112;
-    // Saucer
-    drawPixelBox(ctx, cupX - 18, cupY + cupH - 4, cupW + 36, 14, P.CREAM, P.ESPRESSO, P.WHITE);
-    // Cup handle
-    drawPixelBox(ctx, cupX + cupW - 2, cupY + 26, 22, 42, P.CREAM, P.ESPRESSO);
-    // Cup body
-    drawPixelBox(ctx, cupX, cupY, cupW, cupH, P.CREAM, P.ESPRESSO, P.WHITE);
+    const fillH = Math.round(clamp(state.level, 0, 1) * (cupH - 10));
+    const liquidTop = cupY + cupH - 5 - fillH;
 
-    // Liquid inside cup
-    const fillH = Math.round(clamp(state.level, 0, 1) * (cupH - 8));
-    if (fillH > 0) {
-      const ly = cupY + cupH - 4 - fillH;
-      ctx.fillStyle = liquidColor;
-      ctx.fillRect(cupX + 4, ly, cupW - 8, fillH);
+    if (state.pouring) {
+      if (ctx.beginPath && ctx.moveTo && ctx.quadraticCurveTo) {
+        ctx.beginPath();
+        ctx.moveTo(222, 76);
+        ctx.quadraticCurveTo(244, 100, 240, Math.max(145, liquidTop + 4));
+        ctx.strokeStyle = liquidColor;
+        ctx.lineWidth = 10;
+        if (ctx.stroke) ctx.stroke();
+        ctx.strokeStyle = cremaColor;
+        ctx.lineWidth = 3;
+        if (ctx.stroke) ctx.stroke();
+      } else {
+        ctx.fillStyle = liquidColor;
+        ctx.fillRect(236, 76, 8, Math.max(8, liquidTop - 76));
+      }
+    }
+
+    // Ceramic saucer & espresso cup
+    drawCartoonRect(ctx, cupX - 22, cupY + cupH - 6, cupW + 44, 18, 9, '#fff9ed', INK, 2.8, '#ffffff');
+    drawCartoonRect(ctx, cupX + cupW - 4, cupY + 26, 26, 46, 12, '#fff9ed', INK, 2.8);
+    drawCartoonRect(ctx, cupX, cupY, cupW, cupH, 18, '#fff9ed', INK, 3, '#ffffff');
+
+    // Liquid inside cup with rising surface ripples + golden crema foam layer
+    if (fillH > 4) {
+      drawCartoonRect(ctx, cupX + 5, liquidTop, cupW - 10, fillH, 10, liquidColor, null, 0);
       // Golden crema foam top
-      ctx.fillStyle = cremaColor;
-      ctx.fillRect(cupX + 4, ly, cupW - 8, Math.min(8, fillH));
+      const ripple = state.pouring ? Math.sin(state.streamPhase) * 2 : 0;
+      drawCartoonRect(ctx, cupX + 5, liquidTop + ripple, cupW - 10, Math.min(12, fillH), 6, cremaColor, INK, 1.5, 'rgba(255,255,255,0.45)');
     }
 
     // Golden target line across cup (fades after 2.5s in pro Italian immersion mode)
-    const targetY = cupY + cupH - 4 - Math.round(state.targetLevel * (cupH - 8));
+    const targetY = cupY + cupH - 5 - Math.round(state.targetLevel * (cupH - 10));
     if (state.immersionLevel < 2 || state.timeLeft > state.timeLimit - 2.5) {
-      ctx.fillStyle = P.GOLD_BRIGHT;
-      for (let x = cupX - 10; x <= cupX + cupW + 6; x += 10) {
-        ctx.fillRect(x, targetY - 1, 6, 3);
+      for (let x = cupX - 10; x <= cupX + cupW + 6; x += 12) {
+        drawCartoonRect(ctx, x, targetY - 2, 7, 4, 2, P.GOLD_BRIGHT, INK, 1);
       }
       if (ctx.fillText && state.immersionLevel === 0) {
-        ctx.font = 'bold 11px monospace';
+        ctx.font = 'bold 12px "Trebuchet MS", system-ui, sans-serif';
         ctx.textAlign = 'left';
         ctx.fillStyle = P.GOLD_DARK;
-        ctx.fillText('TARGET', cupX + cupW + 26, targetY + 4);
+        ctx.fillText('TARGET', cupX + cupW + 28, targetY + 4);
       }
     }
 
-    drawParticles(ctx, state.particles);
+    drawCartoonParticles(ctx, state.particles);
     drawFloaters(ctx, state.floaters);
-
-    if (ctx.fillText) {
-      ctx.font = 'bold 13px monospace';
-      ctx.textAlign = 'left';
-      ctx.fillStyle = P.ESPRESSO;
-      ctx.fillText(`VERSA! ${Math.round(clamp(state.level, 0, 1) * 100)}%`, 20, CANVAS_H - 26);
-    }
+    drawCartoonBadge(ctx, `☕ VERSA! ${Math.round(clamp(state.level, 0, 1) * 100)}%`);
   },
 
   getResult(state) {

@@ -5,16 +5,18 @@ import {
   CANVAS_W,
   CANVAS_H,
   COOKING_PALETTE as P,
+  INK,
   clamp,
   gradeFromScore,
   normalizeDt,
   normalizeImmersionLevel,
-  drawTiledKitchenBg,
-  drawPixelBox,
-  drawTimerBar,
+  drawCartoonKitchenBg,
+  drawCartoonRect,
+  drawCartoonTimerBar,
+  drawCartoonBadge,
   spawnParticles,
   updateParticles,
-  drawParticles,
+  drawCartoonParticles,
   spawnFloater,
   updateFloaters,
   drawFloaters,
@@ -140,85 +142,114 @@ export const mescolaMinigame = {
   },
 
   render(ctx, state) {
-    drawTiledKitchenBg(ctx);
-    drawTimerBar(ctx, state.timeLeft, state.timeLimit);
+    drawCartoonKitchenBg(ctx);
+    drawCartoonTimerBar(ctx, state.timeLeft, state.timeLimit);
 
-    // Copper pot handles
-    drawPixelBox(ctx, POT_CX - POT_R - 28, POT_CY - 14, 24, 28, P.COPPER_DARK, P.ESPRESSO, P.COPPER_LIGHT);
-    drawPixelBox(ctx, POT_CX + POT_R + 4, POT_CY - 14, 24, 28, P.COPPER_DARK, P.ESPRESSO, P.COPPER_LIGHT);
+    // Glossy copper pot handles
+    drawCartoonRect(ctx, POT_CX - POT_R - 30, POT_CY - 16, 26, 32, 10, '#c96d3b', INK, 3, '#f2a879');
+    drawCartoonRect(ctx, POT_CX + POT_R + 4, POT_CY - 16, 26, 32, 10, '#c96d3b', INK, 3, '#f2a879');
 
-    // Copper pot outer rim (pixel circle approximated with crisp rects/arc)
+    // Glossy copper pot & cel-shaded swirling tomato sauce
     if (ctx.beginPath && ctx.arc) {
+      // Drop shadow
       ctx.beginPath();
-      ctx.arc(POT_CX, POT_CY + 4, POT_R + 10, 0, Math.PI * 2);
-      ctx.fillStyle = P.SHADOW;
-      ctx.fill();
+      ctx.arc(POT_CX, POT_CY + 8, POT_R + 12, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(47,26,16,0.22)';
+      if (ctx.fill) ctx.fill();
+
+      // Copper rim
+      ctx.beginPath();
+      ctx.arc(POT_CX, POT_CY, POT_R + 9, 0, Math.PI * 2);
+      ctx.fillStyle = '#d4743f';
+      if (ctx.fill) ctx.fill();
+      if (ctx.stroke) { ctx.strokeStyle = INK; ctx.lineWidth = 3.2; ctx.stroke(); }
+
+      // Specular rim highlight arc
+      ctx.beginPath();
+      ctx.arc(POT_CX, POT_CY, POT_R + 4, -Math.PI * 0.85, -Math.PI * 0.25);
+      ctx.strokeStyle = 'rgba(255,235,205,0.65)';
+      ctx.lineWidth = 4;
+      if (ctx.stroke) ctx.stroke();
+
+      // Rich tomato sauce interior
+      ctx.beginPath();
+      ctx.arc(POT_CX, POT_CY, POT_R - 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#d93d26';
+      if (ctx.fill) ctx.fill();
+      if (ctx.stroke) { ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke(); }
+
+      // Swirling sauce spirals
+      ctx.beginPath();
+      ctx.arc(POT_CX, POT_CY, POT_R - 26, state.spoonAngle, state.spoonAngle + Math.PI * 1.25);
+      ctx.strokeStyle = '#f57356';
+      ctx.lineWidth = 7;
+      if (ctx.stroke) ctx.stroke();
 
       ctx.beginPath();
-      ctx.arc(POT_CX, POT_CY, POT_R + 8, 0, Math.PI * 2);
-      ctx.fillStyle = P.ESPRESSO;
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.arc(POT_CX, POT_CY, POT_R + 5, 0, Math.PI * 2);
-      ctx.fillStyle = P.COPPER;
-      ctx.fill();
-
-      // Tomato sauce interior
-      ctx.beginPath();
-      ctx.arc(POT_CX, POT_CY, POT_R - 6, 0, Math.PI * 2);
-      ctx.fillStyle = P.TOMATO;
-      ctx.fill();
-
-      // Sauce swirl ring
-      ctx.beginPath();
-      ctx.arc(POT_CX, POT_CY, POT_R - 26, state.spoonAngle, state.spoonAngle + Math.PI * 1.3);
-      ctx.strokeStyle = P.TOMATO_LIGHT;
-      ctx.lineWidth = 6;
-      ctx.stroke();
+      ctx.arc(POT_CX, POT_CY, POT_R - 48, state.spoonAngle + 1.2, state.spoonAngle + Math.PI * 2.1);
+      ctx.strokeStyle = '#ff9d7e';
+      ctx.lineWidth = 4;
+      if (ctx.stroke) ctx.stroke();
     } else {
-      drawPixelBox(ctx, POT_CX - POT_R, POT_CY - POT_R, POT_R * 2, POT_R * 2, P.TOMATO, P.COPPER);
+      drawCartoonRect(ctx, POT_CX - POT_R, POT_CY - POT_R, POT_R * 2, POT_R * 2, 24, P.TOMATO, INK, 3);
     }
 
-    // Basil leaves & simmer bubbles
+    // Orbiting bright green basil leaves & simmering bubbles
     for (const b of state.bubbles) {
-      const bx = Math.round(POT_CX + Math.cos(b.angle) * b.r);
-      const by = Math.round(POT_CY + Math.sin(b.angle) * b.r);
-      ctx.fillStyle = P.TOMATO_LIGHT;
-      ctx.fillRect(bx - 3, by - 3, b.size, b.size);
-      ctx.fillStyle = P.OLIVE;
-      ctx.fillRect(bx + 6, by - 5, 6, 4);
+      const bx = Math.round(POT_CX + Math.cos(b.angle + state.spoonAngle * 0.3) * b.r);
+      const by = Math.round(POT_CY + Math.sin(b.angle + state.spoonAngle * 0.3) * b.r);
+      const pulse = 1 + Math.sin(state.bubbleTimer * 5 + b.r) * 0.2;
+      if (ctx.beginPath && ctx.arc) {
+        ctx.beginPath();
+        ctx.arc(bx, by, b.size * pulse, 0, Math.PI * 2);
+        ctx.fillStyle = '#ff8b6b';
+        if (ctx.fill) ctx.fill();
+        if (ctx.stroke) { ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); }
+      }
+      // Basil leaf
+      drawCartoonRect(ctx, bx + 6, by - 7, 13, 8, 4, '#5fa343', INK, 1.8, '#90d16d');
     }
 
-    // Wooden spoon
+    // Rising animated steam wisps
+    for (let i = 0; i < 3; i++) {
+      const phase = (state.bubbleTimer * 0.7 + i * 0.33) % 1;
+      const stx = POT_CX - 36 + i * 36 + Math.sin(state.bubbleTimer * 3 + i) * 8;
+      const sty = POT_CY - 20 - phase * 65;
+      if (ctx.beginPath && ctx.arc) {
+        ctx.beginPath();
+        ctx.arc(stx, sty, 7 + phase * 6, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 252, 245, ${(1 - phase) * 0.45})`;
+        if (ctx.fill) ctx.fill();
+      }
+    }
+
+    // Smooth cartoon wooden spoon following pointer
     const sx = Math.round(POT_CX + Math.cos(state.spoonAngle) * state.spoonDist);
     const sy = Math.round(POT_CY + Math.sin(state.spoonAngle) * state.spoonDist);
-    drawPixelBox(ctx, sx - 8, sy - 8, 16, 16, P.WOOD_LIGHT, P.WOOD_DEEP);
-    // Spoon handle extending upward-right
-    drawPixelBox(ctx, sx + 2, sy - 54, 10, 50, P.WARM_WOOD, P.WOOD_DEEP, P.WOOD_LIGHT);
+    if (ctx.beginPath && ctx.arc) {
+      ctx.beginPath();
+      ctx.arc(sx, sy, 12, 0, Math.PI * 2);
+      ctx.fillStyle = '#d49a5a';
+      if (ctx.fill) ctx.fill();
+      if (ctx.stroke) { ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke(); }
+    }
+    drawCartoonRect(ctx, sx + 2, sy - 58, 12, 54, 6, '#b8763e', INK, 2.5, '#e3a86b');
 
     // Stir progress bar on right
     const pct = clamp(state.totalRadians / state.targetRadians, 0, 1);
     const bx = 420;
     const by = 64;
-    const bw = 24;
+    const bw = 26;
     const bh = 180;
-    drawPixelBox(ctx, bx, by, bw, bh, P.ESPRESSO, P.WOOD_DEEP);
-    const fh = Math.round((bh - 6) * pct);
-    if (fh > 0) {
-      ctx.fillStyle = pct >= 0.85 ? P.GOLD_BRIGHT : P.OLIVE_LIGHT;
-      ctx.fillRect(bx + 3, by + bh - 3 - fh, bw - 6, fh);
+    drawCartoonRect(ctx, bx, by, bw, bh, 10, '#3b2417', INK, 2.8);
+    const fh = Math.round((bh - 8) * pct);
+    if (fh > 4) {
+      drawCartoonRect(ctx, bx + 4, by + bh - 4 - fh, bw - 8, fh, 6, pct >= 0.85 ? P.GOLD_BRIGHT : P.OLIVE_LIGHT, null, 0);
     }
 
-    drawParticles(ctx, state.particles);
+    drawCartoonParticles(ctx, state.particles);
     drawFloaters(ctx, state.floaters);
-
-    if (ctx.fillText) {
-      ctx.font = 'bold 13px monospace';
-      ctx.textAlign = 'left';
-      ctx.fillStyle = P.ESPRESSO;
-      ctx.fillText(`MESCOLA! ${Math.round(pct * 100)}%`, 20, CANVAS_H - 26);
-    }
+    drawCartoonBadge(ctx, `🥄 MESCOLA! ${Math.round(pct * 100)}%`);
   },
 
   getResult(state) {

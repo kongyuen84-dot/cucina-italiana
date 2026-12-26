@@ -5,16 +5,18 @@ import {
   CANVAS_W,
   CANVAS_H,
   COOKING_PALETTE as P,
+  INK,
   clamp,
   gradeFromScore,
   normalizeDt,
   normalizeImmersionLevel,
-  drawTiledKitchenBg,
-  drawPixelBox,
-  drawTimerBar,
+  drawCartoonKitchenBg,
+  drawCartoonRect,
+  drawCartoonTimerBar,
+  drawCartoonBadge,
   spawnParticles,
   updateParticles,
-  drawParticles,
+  drawCartoonParticles,
   spawnFloater,
   updateFloaters,
   drawFloaters,
@@ -109,68 +111,63 @@ export const giraMinigame = {
   },
 
   render(ctx, state) {
-    const sx = state.shakeTimer > 0 ? Math.round(Math.sin(state.shakeTimer * 60) * 3) : 0;
+    const sx = state.shakeTimer > 0 ? Math.round(Math.sin(state.shakeTimer * 70) * 4) : 0;
     if (ctx.save) ctx.save();
     if (ctx.translate) ctx.translate(sx, 0);
 
-    drawTiledKitchenBg(ctx);
-    drawTimerBar(ctx, state.timeLeft, state.timeLimit);
+    drawCartoonKitchenBg(ctx);
+    drawCartoonTimerBar(ctx, state.timeLeft, state.timeLimit);
 
-    // Stove burner glow
-    ctx.fillStyle = P.TERRACOTTA_DARK;
-    ctx.fillRect(156, 178, 168, 12);
-    ctx.fillStyle = P.TOMATO;
-    ctx.fillRect(172, 180, 136, 6);
+    // Warm animated gas burner flame
+    const flamePulse = Math.sin((state.timeLimit - state.timeLeft) * 18) * 3;
+    drawCartoonRect(ctx, 152, 180, 176, 14, 7, '#4a3022', INK, 2.5);
+    for (let i = 0; i < 6; i++) {
+      const fx = 168 + i * 26;
+      drawCartoonRect(ctx, fx, 168 - flamePulse * (i % 2 === 0 ? 1 : -0.6), 14, 16, 7, '#ff7b29', INK, 1.8, '#ffe066');
+    }
 
-    // Cast-iron skillet
-    const panLift = Math.round(Math.sin(state.panFlipAnim * Math.PI) * 14);
+    // Cast-iron skillet with recoil bounce
+    const panLift = Math.round(Math.sin(state.panFlipAnim * Math.PI) * 18 - Math.sin(state.panFlipAnim * Math.PI * 2) * 5);
     const panY = 148 - panLift;
     // Handle
-    drawPixelBox(ctx, 326, panY + 6, 98, 14, P.STEEL_DARK, P.ESPRESSO, P.STEEL);
-    // Pan body
-    drawPixelBox(ctx, 140, panY, 192, 32, P.STEEL_DARK, P.ESPRESSO, P.STEEL);
+    drawCartoonRect(ctx, 322, panY + 6, 102, 16, 8, '#464d56', INK, 2.8, '#7a8491');
+    // Skillet body
+    drawCartoonRect(ctx, 136, panY, 196, 34, 14, '#3a4047', INK, 3, '#6c7580');
 
-    // Frittata / dish flipping in air
-    const foodArc = Math.round(Math.sin(state.panFlipAnim * Math.PI) * 76);
-    const foodY = panY - 12 - foodArc;
-    const foodH = Math.max(8, Math.round(Math.abs(Math.cos(state.foodSpin)) * 18));
-    drawPixelBox(ctx, 168, foodY + (18 - foodH) / 2, 136, foodH, P.GOLD, P.GOLD_DARK, P.GOLD_BRIGHT);
-    // Herb specks on frittata
-    ctx.fillStyle = P.OLIVE;
-    ctx.fillRect(190, foodY + 6, 8, 4);
-    ctx.fillRect(240, foodY + 8, 8, 4);
-    ctx.fillStyle = P.TOMATO;
-    ctx.fillRect(216, foodY + 5, 8, 4);
-    ctx.fillRect(268, foodY + 7, 8, 4);
+    // Golden cel-shaded frittata launching in a dramatic parabolic flip arc with 180° squash-and-stretch
+    const arcT = state.panFlipAnim;
+    const foodArc = Math.round(Math.sin(arcT * Math.PI) * 92);
+    const foodY = panY - 14 - foodArc;
+    const stretch = Math.abs(Math.cos(state.foodSpin));
+    const foodH = Math.max(8, Math.round(stretch * 24));
+    const foodW = Math.round(142 - (1 - stretch) * 12);
+    const foodX = 234 - Math.round(foodW / 2);
+
+    drawCartoonRect(ctx, foodX, foodY + (24 - foodH) / 2, foodW, foodH, 10, '#f5c23b', INK, 2.8, '#ffe680');
+    if (foodH >= 12) {
+      drawCartoonRect(ctx, foodX + 18, foodY + 8, 12, 6, 3, '#5fa343', INK, 1.5);
+      drawCartoonRect(ctx, foodX + 66, foodY + 10, 12, 6, 3, '#e0412d', INK, 1.5);
+      drawCartoonRect(ctx, foodX + 104, foodY + 7, 12, 6, 3, '#5fa343', INK, 1.5);
+    }
 
     // Timing bar
-    drawPixelBox(ctx, BAR_X, BAR_Y, BAR_W, BAR_H, P.ESPRESSO, P.WOOD_DEEP);
+    drawCartoonRect(ctx, BAR_X, BAR_Y, BAR_W, BAR_H, 12, '#3b2417', INK, 2.8);
     // Good zone (olive)
     const goodL = BAR_X + Math.round((state.zoneCenter - state.zoneHalfWidth * 1.6) * BAR_W);
     const goodW = Math.round(state.zoneHalfWidth * 3.2 * BAR_W);
-    ctx.fillStyle = P.OLIVE;
-    ctx.fillRect(clamp(goodL, BAR_X + 3, BAR_X + BAR_W - 3), BAR_Y + 3, goodW, BAR_H - 6);
+    drawCartoonRect(ctx, clamp(goodL, BAR_X + 4, BAR_X + BAR_W - 4), BAR_Y + 4, goodW, BAR_H - 8, 6, '#6f9c46', null, 0);
     // Golden sweet-spot zone
     const sweetL = BAR_X + Math.round((state.zoneCenter - state.zoneHalfWidth) * BAR_W);
     const sweetW = Math.round(state.zoneHalfWidth * 2 * BAR_W);
-    ctx.fillStyle = P.GOLD;
-    ctx.fillRect(sweetL, BAR_Y + 3, sweetW, BAR_H - 6);
-    ctx.fillStyle = P.GOLD_BRIGHT;
-    ctx.fillRect(sweetL, BAR_Y + 3, sweetW, 4);
+    drawCartoonRect(ctx, sweetL, BAR_Y + 4, sweetW, BAR_H - 8, 6, '#f5c23b', INK, 1.8, '#fff0a6');
 
-    // Moving marker
-    const mx = BAR_X + Math.round(state.cursorPos * (BAR_W - 10));
-    drawPixelBox(ctx, mx, BAR_Y - 6, 10, BAR_H + 12, P.CREAM, P.ESPRESSO, P.WHITE);
+    // Moving glossy marker
+    const mx = BAR_X + Math.round(state.cursorPos * (BAR_W - 14));
+    drawCartoonRect(ctx, mx, BAR_Y - 7, 14, BAR_H + 14, 6, '#fffaf0', INK, 2.8, '#ffffff');
 
-    drawParticles(ctx, state.particles);
+    drawCartoonParticles(ctx, state.particles);
     drawFloaters(ctx, state.floaters);
-
-    if (ctx.fillText) {
-      ctx.font = 'bold 13px monospace';
-      ctx.textAlign = 'left';
-      ctx.fillStyle = P.ESPRESSO;
-      ctx.fillText(`GIRA! ${state.flipsDone}/${state.totalFlips}`, 20, CANVAS_H - 26);
-    }
+    drawCartoonBadge(ctx, `🍳 GIRA! ${state.flipsDone}/${state.totalFlips}`);
 
     if (ctx.restore) ctx.restore();
   },

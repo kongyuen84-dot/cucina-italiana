@@ -5,16 +5,18 @@ import {
   CANVAS_W,
   CANVAS_H,
   COOKING_PALETTE as P,
+  INK,
   clamp,
   gradeFromScore,
   normalizeDt,
   normalizeImmersionLevel,
-  drawTiledKitchenBg,
-  drawPixelBox,
-  drawTimerBar,
+  drawCartoonKitchenBg,
+  drawCartoonRect,
+  drawCartoonTimerBar,
+  drawCartoonBadge,
   spawnParticles,
   updateParticles,
-  drawParticles,
+  drawCartoonParticles,
   spawnFloater,
   updateFloaters,
   drawFloaters,
@@ -165,49 +167,59 @@ export const tagliaMinigame = {
   },
 
   render(ctx, state) {
-    const sx = state.shakeTimer > 0 ? Math.round(Math.sin(state.shakeTimer * 65) * 3) : 0;
-    const sy = state.shakeTimer > 0 ? Math.round(Math.cos(state.shakeTimer * 55) * 2) : 0;
+    const sx = state.shakeTimer > 0 ? Math.round(Math.sin(state.shakeTimer * 75) * 4) : 0;
+    const sy = state.shakeTimer > 0 ? Math.round(Math.cos(state.shakeTimer * 60) * 3) : 0;
 
     if (ctx.save) ctx.save();
     if (ctx.translate) ctx.translate(sx, sy);
 
-    drawTiledKitchenBg(ctx);
-    drawTimerBar(ctx, state.timeLeft, state.timeLimit);
+    drawCartoonKitchenBg(ctx);
+    drawCartoonTimerBar(ctx, state.timeLeft, state.timeLimit);
 
-    // Wooden cutting board
-    drawPixelBox(ctx, BOARD_X, BOARD_Y, BOARD_W, BOARD_H, P.WARM_WOOD, P.WOOD_DEEP, P.WOOD_LIGHT);
-    // Wood grain stripes
-    ctx.fillStyle = P.WOOD_DARK;
-    ctx.fillRect(BOARD_X + 10, BOARD_Y + 28, BOARD_W - 20, 2);
-    ctx.fillRect(BOARD_X + 16, BOARD_Y + 164, BOARD_W - 32, 2);
+    // Contact shadow under wooden cutting board
+    drawCartoonRect(ctx, BOARD_X + 6, BOARD_Y + 8, BOARD_W, BOARD_H, 18, 'rgba(47,26,16,0.22)', null, 0);
+    // Glossy 2D cartoon wooden cutting board
+    drawCartoonRect(ctx, BOARD_X, BOARD_Y, BOARD_W, BOARD_H, 18, '#c9884c', INK, 3, 'rgba(255,235,200,0.45)');
+    // Soft wood grain lines
+    ctx.fillStyle = 'rgba(107,62,31,0.28)';
+    ctx.fillRect(BOARD_X + 20, BOARD_Y + 34, BOARD_W - 60, 3);
+    ctx.fillRect(BOARD_X + 28, BOARD_Y + 158, BOARD_W - 76, 3);
     // Board handle hole
-    drawPixelBox(ctx, BOARD_X + BOARD_W - 34, BOARD_Y + 82, 18, 32, P.TILE_DARK, P.WOOD_DEEP);
+    drawCartoonRect(ctx, BOARD_X + BOARD_W - 36, BOARD_Y + 78, 18, 40, 8, '#fdf4e3', INK, 2.5);
 
-    // Ingredient loaf (segmented by cuts)
+    // Cel-shaded crusty ciabatta / ingredient loaf (halves physically slide apart on cut)
     const colors = pickIngredientColors(state.dishId);
-    const loafY = 114;
-    const loafH = 84;
-    const segBounds = [104, ...CUT_XS, 372];
+    const loafY = 112;
+    const loafH = 88;
+    const segBounds = [102, ...CUT_XS, 374];
 
     for (let i = 0; i < segBounds.length - 1; i++) {
       let shift = 0;
       for (let c = 0; c < i; c++) {
-        shift += state.cuts[c].offsetX;
+        shift += state.cuts[c].offsetX * 1.4;
       }
       const x1 = Math.round(segBounds[i] + shift);
       const x2 = Math.round(segBounds[i + 1] + shift);
-      const w = Math.max(8, x2 - x1 - 2);
+      const w = Math.max(12, x2 - x1 - 2);
 
-      // Shadow
-      ctx.fillStyle = P.SHADOW;
-      ctx.fillRect(x1 + 3, loafY + loafH - 2, w, 8);
-      // Loaf segment
-      drawPixelBox(ctx, x1, loafY, w, loafH, colors.body, colors.crust, colors.inner);
-      // Center topping dots (tomato/herb flecks)
-      ctx.fillStyle = colors.juice;
-      ctx.fillRect(x1 + 8, loafY + 24, 10, 10);
-      ctx.fillStyle = P.OLIVE;
-      ctx.fillRect(x1 + 22, loafY + 48, 8, 8);
+      // Loaf contact shadow
+      drawCartoonRect(ctx, x1 + 3, loafY + loafH - 6, w, 12, 6, 'rgba(47,26,16,0.22)', null, 0);
+      // Loaf cel-shaded body
+      drawCartoonRect(ctx, x1, loafY, w, loafH, 12, colors.body, INK, 2.8, colors.inner);
+      // Glossy tomato/herb topping
+      if (ctx.beginPath && ctx.arc) {
+        ctx.beginPath();
+        ctx.arc(x1 + w * 0.45, loafY + 32, 9, 0, Math.PI * 2);
+        ctx.fillStyle = colors.juice;
+        if (ctx.fill) ctx.fill();
+        if (ctx.stroke) { ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke(); }
+        // Specular highlight dot
+        ctx.beginPath();
+        ctx.arc(x1 + w * 0.45 - 3, loafY + 29, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        if (ctx.fill) ctx.fill();
+      }
+      drawCartoonRect(ctx, x1 + w * 0.3, loafY + 54, 14, 7, 3, P.OLIVE_LIGHT, INK, 1.8);
     }
 
     // Dotted cut lines (subtle/fading at higher immersionLevel)
@@ -218,43 +230,47 @@ export const tagliaMinigame = {
       if (showLines) {
         ctx.fillStyle = isNext ? P.GOLD_BRIGHT : P.CREAM;
         for (let y = loafY - 12; y <= loafY + loafH + 10; y += (state.immersionLevel === 1 ? 14 : 10)) {
-          ctx.fillRect(c.x - 1, y, 3, 5);
+          drawCartoonRect(ctx, c.x - 2, y, 4, 6, 2, isNext ? P.GOLD_BRIGHT : '#fff7e6', INK, 1);
         }
       }
-      if (isNext && state.immersionLevel === 0) {
-        // Downward arrow indicator (guided mode only)
+      if (isNext && state.immersionLevel === 0 && ctx.beginPath && ctx.moveTo) {
+        ctx.beginPath();
+        ctx.moveTo(c.x, loafY - 14);
+        ctx.lineTo(c.x - 8, loafY - 26);
+        ctx.lineTo(c.x + 8, loafY - 26);
+        if (ctx.closePath) ctx.closePath();
         ctx.fillStyle = P.GOLD_BRIGHT;
-        ctx.fillRect(c.x - 5, loafY - 22, 11, 3);
-        ctx.fillRect(c.x - 3, loafY - 19, 7, 3);
-        ctx.fillRect(c.x - 1, loafY - 16, 3, 3);
+        if (ctx.fill) ctx.fill();
+        if (ctx.stroke) { ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke(); }
       }
+    }
+
+    // Gleaming animated knife slash arc
+    if (state.knifeSlashTimer > 0 && ctx.beginPath && ctx.arc) {
+      ctx.beginPath();
+      ctx.arc(state.knifeX, 154, 48, -Math.PI * 0.45, Math.PI * 0.45);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 6;
+      if (ctx.stroke) ctx.stroke();
     }
 
     // Swipe trail
     for (const pt of state.swipeTrail) {
-      ctx.fillStyle = P.WHITE;
-      ctx.fillRect(Math.round(pt.x) - 2, Math.round(pt.y) - 2, 4, 4);
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.fillRect(Math.round(pt.x) - 2, Math.round(pt.y) - 2, 5, 5);
     }
 
-    // Pixel chef knife
-    const ky = state.knifeSlashTimer > 0 ? 182 : Math.round(state.knifeY);
+    // Glossy 2D cartoon chef knife
+    const ky = state.knifeSlashTimer > 0 ? 186 : Math.round(state.knifeY);
     const kx = Math.round(state.knifeX);
-    // Blade
-    drawPixelBox(ctx, kx - 6, ky - 26, 12, 34, P.STEEL_LIGHT, P.ESPRESSO, P.WHITE);
-    // Handle
-    drawPixelBox(ctx, kx - 5, ky - 46, 10, 22, P.WOOD_DARK, P.ESPRESSO, P.WARM_WOOD);
+    drawCartoonRect(ctx, kx - 7, ky - 26, 14, 38, 5, '#dce5ee', INK, 2.5, '#ffffff');
+    drawCartoonRect(ctx, kx - 6, ky - 50, 12, 26, 5, '#7a4424', INK, 2.5, '#b87244');
 
-    drawParticles(ctx, state.particles);
+    drawCartoonParticles(ctx, state.particles);
     drawFloaters(ctx, state.floaters);
 
-    // Progress badge
     const cutCount = state.cuts.filter((c) => c.cut).length;
-    if (ctx.fillText) {
-      ctx.font = 'bold 13px monospace';
-      ctx.textAlign = 'left';
-      ctx.fillStyle = P.ESPRESSO;
-      ctx.fillText(`TAGLIA! ${cutCount}/${state.cuts.length}`, 20, CANVAS_H - 26);
-    }
+    drawCartoonBadge(ctx, `🔪 TAGLIA! ${cutCount}/${state.cuts.length}`);
 
     if (ctx.restore) ctx.restore();
   },

@@ -253,6 +253,8 @@ function processSimEvents(state) {
       }
       case EVENTS.BELL_RUNG:
         sound.play('bell');
+        renderer.vfx?.emit('ring', 850, 385);
+        renderer.vfx?.emit('floatText', 850, 355, { text: 'Scusi?' });
         if (ev.clarifierIt) {
           speakItalian(ev.clarifierIt, { rate: 0.8, interrupt: true });
         }
@@ -263,13 +265,24 @@ function processSimEvents(state) {
       case EVENTS.STEP_COMPLETED:
         sound.play(ev.grade || GRADES.BENE);
         if (ev.grade === GRADES.PERFETTO) {
+          renderer.vfx?.emit('confetti', 480, 340);
+          renderer.vfx?.emit('floatText', 480, 300, { text: 'Perfetto!' });
           speakItalian('Perfetto!', { rate: 0.9, interrupt: true });
         } else if (ev.grade === GRADES.BENE) {
+          renderer.vfx?.emit('sparks', 480, 340);
           speakItalian('Bene!', { rate: 0.9, interrupt: true });
         }
         break;
       case EVENTS.ORDER_SERVED:
         sound.play(ev.grade || 'serve');
+        if (ev.grade === GRADES.PERFETTO) {
+          renderer.vfx?.emit('confetti', 480, 210);
+          renderer.vfx?.emit('hearts', 480, 180);
+          renderer.vfx?.emit('coin', 480, 240);
+          renderer.vfx?.triggerShake(5, 220);
+        } else if (ev.grade === GRADES.BENE) {
+          renderer.vfx?.emit('coin', 480, 240);
+        }
         if (state.lastFeedback?.text) {
           speakItalian(state.lastFeedback.text, { rate: 0.9, interrupt: true });
         } else if (ev.grade !== GRADES.PECCATO) {
@@ -493,26 +506,47 @@ function switchMode(mode) {
   syncUI(state);
 }
 
+const IT_NUMBERS = {
+  1: 'uno',
+  2: 'due',
+  3: 'tre',
+  4: 'quattro',
+  5: 'cinque',
+  6: 'sei',
+  7: 'sette',
+  8: 'otto',
+  9: 'nove',
+  10: 'dieci',
+  11: 'undici',
+  12: 'dodici',
+};
+
 function renderMercatoPanel(state) {
   if (!panelMercato || !mercatoSession) return;
   const lang = state.lang;
   const ms = mercatoSession.getState();
   const sc = ms.scenario;
   const listGloss = sc.listGloss?.[lang] || sc.listGloss?.en || '';
+  const targetCounts = ms.targetCounts || {};
+  const basketCounts = ms.basketCounts || {};
 
   if (!mercatoVendorBubble) {
     mercatoVendorBubble =
-      ms.stage === 'shopping' ? 'Buongiorno! Cosa desidera?' : sc.dialoguePromptIt;
+      ms.stage === 'shopping'
+        ? 'Buongiorno! Cosa desidera?'
+        : `Sono ${IT_NUMBERS[ms.priceEur] || ms.priceEur} euro! (€${ms.priceEur})`;
   }
 
-  const pickedIds = ms.picked || [];
   const targetChips = (sc.targetItems || [])
     .map((tid) => {
       const itObj = sc.stallItems.find((x) => x.id === tid);
-      const done = pickedIds.includes(tid);
-      return `<span class="lista-chip ${done ? 'done' : ''}">${done ? '✅' : '○'} ${
+      const needed = targetCounts[tid] || 1;
+      const have = basketCounts[tid] || 0;
+      const done = have >= needed;
+      const qtyWord = IT_NUMBERS[needed] || String(needed);
+      return `<span class="lista-chip ${done ? 'done' : ''}">${done ? '✅' : '○'} ${qtyWord} ${
         itObj?.it || tid
-      }</span>`;
+      } (${have}/${needed})</span>`;
     })
     .join('');
 
@@ -546,36 +580,48 @@ function renderMercatoPanel(state) {
       lang: sim.getState().lang,
       scenario: sc,
       pickedIds: cur.picked || [],
+      basketCounts: cur.basketCounts || {},
+      targetCounts: cur.targetCounts || {},
       drag: mercatoDrag,
       vendorBubble: mercatoVendorBubble,
       vendorMood: mercatoVendorMood,
+      timeMs: performance.now(),
+      basketBounce: 0,
     });
   }
 
   function tryAddMercatoItem(item) {
     if (!item || !mercatoSession) return;
     const cur = mercatoSession.getState();
-    const curPicked = cur.picked || [];
-    if (cur.stage !== 'shopping' || curPicked.includes(item.id)) return;
+    if (cur.stage !== 'shopping') return;
 
-    if (sc.targetItems.includes(item.id)) {
-      mercatoSession.toggleItem(item.id);
+    const res = mercatoSession.addItem(item.id);
+    if (res.ok) {
       sound.play('coin');
-      speakItalian(item.it, { rate: 0.9, interrupt: true });
+      mercatoRenderer?.vfx?.emit('sparks', 266, 290);
+      mercatoRenderer?.vfx?.emit('coin', 266, 280);
+      const countWord = IT_NUMBERS[res.count] || String(res.count);
+      speakItalian(`${countWord}! ${item.it}`, { rate: 0.9, interrupt: true });
       mercatoVendorMood = 'happy';
-      mercatoVendorBubble = `Bravo! ${item.it}!`;
+      mercatoVendorBubble = `Bravo! ${countWord} ${item.it}!`;
 
-      const updated = mercatoSession.getState();
-      const updPicked = updated.picked || [];
-      const allFound = sc.targetItems.every((id) => updPicked.includes(id));
-      if (allFound) {
-        mercatoSession.confirmBasket();
-        mercatoVendorBubble = sc.dialoguePromptIt;
-        speakItalian(sc.dialoguePromptIt, { rate: 0.85, interrupt: true });
+      if (res.allMatched) {
+        const conf = mercatoSession.confirmBasket();
+        const priceWord = IT_NUMBERS[conf.priceEur] || String(conf.priceEur);
+        mercatoVendorBubble = `Sono ${priceWord} euro! (€${conf.priceEur})`;
+        speakItalian(`Sono ${priceWord} euro!`, { rate: 0.85, interrupt: true });
       }
       renderMercatoPanel(sim.getState());
+    } else if (res.overCount) {
+      sound.play('error');
+      speakItalian('Troppi!', { rate: 0.9, interrupt: true });
+      mercatoVendorMood = 'wrong';
+      mercatoVendorBubble =
+        lang === LANGUAGES.YUE ? 'Troppi! Basta così! (夠晒啦！)' : 'Troppi! Basta così! (Too many!)';
+      drawMercato();
     } else {
       sound.play('error');
+      mercatoRenderer?.vfx?.triggerShake(4, 160);
       speakItalian('No!', { rate: 0.9, interrupt: true });
       mercatoVendorMood = 'wrong';
       mercatoVendorBubble =
@@ -591,7 +637,7 @@ function renderMercatoPanel(state) {
       sound.unlock();
       const pt = getCanvasPoint(mCanvas, ev);
       const hit = mercatoRenderer.hitTestItem(pt.x, pt.y, sc.stallItems);
-      if (hit && !(mercatoSession.getState().picked || []).includes(hit.item.id)) {
+      if (hit) {
         mercatoDrag = {
           item: hit.item,
           startX: pt.x,
@@ -601,6 +647,12 @@ function renderMercatoPanel(state) {
           moved: false,
         };
         drawMercato();
+      } else if (mercatoRenderer.isOverBasket(pt.x, pt.y)) {
+        const rem = mercatoSession.removeItem();
+        if (rem.ok) {
+          sound.play('click');
+          renderMercatoPanel(sim.getState());
+        }
       }
     });
 
@@ -633,59 +685,124 @@ function renderMercatoPanel(state) {
   drawMercato();
 
   const body = panelMercato.querySelector('#mercato-body');
-  if (ms.stage !== 'shopping') {
-    const dlgGloss = sc.dialogueGloss?.[lang] || sc.dialogueGloss?.en || '';
+  if (ms.stage === 'checkout') {
+    const priceWord = IT_NUMBERS[ms.priceEur] || String(ms.priceEur);
+    const placedHtml = (ms.coinsPlaced || []).length
+      ? ms.coinsPlaced.map((c) => `<span class="euro-placed-chip">€${c}</span>`).join('')
+      : '<span class="hint-line">Tap €1 / €2 / €5 coins to pay exact amount...</span>';
+
     body.innerHTML = `
-      <div class="italian-line" style="margin-bottom:4px">Alla Cassa! Venditore: "${sc.dialoguePromptIt}"</div>
-      <div class="hint-line" style="margin-bottom:10px">${dlgGloss}</div>
-      <div class="dialogue-options" id="m-opts"></div>
+      <div class="euro-checkout-box">
+        <div class="italian-line">
+          Alla Cassa! "Sono ${priceWord} euro!" (€${ms.priceEur})
+          <button id="btn-price-speak" class="btn-chip">🔊</button>
+        </div>
+        <div class="euro-placed-row">
+          <span>Paid: €${ms.paidEur} / €${ms.priceEur}</span>
+          ${placedHtml}
+        </div>
+        <div class="euro-coins-tray">
+          <button class="euro-coin-btn" data-coin="1">🪙 €1</button>
+          <button class="euro-coin-btn" data-coin="2">🪙 €2</button>
+          <button class="euro-coin-btn euro-bill-btn" data-coin="5">💵 €5</button>
+          <button id="btn-coins-clear" class="btn-chip">↩ Clear</button>
+          <button id="btn-haggle" class="btn-action secondary" ${ms.haggled ? 'disabled' : ''}>
+            💬 "Un po' meno?" (-€1)
+          </button>
+          <button id="btn-pay-now" class="btn-action primary">✓ Paga! (Pay)</button>
+        </div>
+      </div>
     `;
-    const optsEl = body.querySelector('#m-opts');
-    sc.options.forEach((opt, idx) => {
-      const btn = document.createElement('button');
-      btn.className = `dialogue-btn ${
-        ms.done ? (opt.correct ? 'correct' : ms.selectedOption === idx ? 'wrong' : '') : ''
-      }`;
-      btn.disabled = ms.done;
-      const tr = lang === LANGUAGES.YUE ? opt.yue : opt.en;
-      btn.innerHTML = `<strong>${opt.it}</strong><br/><span class="hint-line">${tr}</span>`;
+
+    body.querySelector('#btn-price-speak')?.addEventListener('click', () => {
+      sound.unlock();
+      speakItalian(`Sono ${priceWord} euro!`, { rate: 0.85, interrupt: true });
+    });
+
+    body.querySelectorAll('.euro-coin-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const res = mercatoSession.chooseDialogue(idx);
-        sound.play(res.correct ? 'perfetto' : 'peccato');
-        speakItalian(opt.it, { rate: 0.88, interrupt: true });
-        if (res.correct && res.coinsEarned) {
-          state.lire += res.coinsEarned + (state.talentBonuses?.mercatoBonus || 0);
-          state.freshBuffCharges = 3;
-          saveProgress();
-        }
-        mercatoVendorMood = res.correct ? 'happy' : 'wrong';
-        mercatoVendorBubble = res.correct ? 'Perfetto! Grazie mille!' : 'Mmm, riprova!';
+        sound.unlock();
+        sound.play('coin');
+        const val = Number(btn.dataset.coin);
+        mercatoSession.addCoin(val);
+        renderMercatoPanel(sim.getState());
+      });
+    });
+
+    body.querySelector('#btn-coins-clear')?.addEventListener('click', () => {
+      sound.play('click');
+      mercatoSession.clearCoins();
+      renderMercatoPanel(sim.getState());
+    });
+
+    body.querySelector('#btn-haggle')?.addEventListener('click', () => {
+      sound.unlock();
+      const h = mercatoSession.tryHaggle();
+      if (h.ok) {
+        sound.play('bene');
+        const npWord = IT_NUMBERS[h.newPrice] || String(h.newPrice);
+        mercatoVendorMood = 'happy';
+        mercatoVendorBubble = `${h.lineIt} Sono ${npWord} euro! (€${h.newPrice})`;
+        speakItalian(`${h.lineIt} Sono ${npWord} euro!`, { rate: 0.85, interrupt: true });
+        renderMercatoPanel(sim.getState());
+      }
+    });
+
+    body.querySelector('#btn-pay-now')?.addEventListener('click', () => {
+      sound.unlock();
+      const res = mercatoSession.pay();
+      if (res.ok) {
+        sound.play('perfetto');
+        speakItalian('Grazie mille! Arrivederci!', { rate: 0.88, interrupt: true });
+        state.lire += res.coinsEarned + (state.talentBonuses?.mercatoBonus || 0);
+        state.freshBuffCharges = 3;
+        saveProgress();
+        mercatoVendorMood = 'happy';
+        mercatoVendorBubble = 'Grazie mille! Arrivederci!';
         renderMercatoPanel(sim.getState());
         syncUI(sim.getState());
-      });
-      optsEl.appendChild(btn);
+      } else if (res.reason === 'too_low') {
+        sound.play('error');
+        speakItalian('Mancano euro!', { rate: 0.88, interrupt: true });
+        mercatoVendorMood = 'wrong';
+        mercatoVendorBubble =
+          lang === LANGUAGES.YUE
+            ? `Mancano €${res.diff}! (唔夠 €${res.diff}！)`
+            : `Mancano €${res.diff}! (Need €${res.diff} more)`;
+        drawMercato();
+      } else {
+        sound.play('error');
+        speakItalian('Troppi euro!', { rate: 0.88, interrupt: true });
+        mercatoVendorMood = 'wrong';
+        mercatoVendorBubble =
+          lang === LANGUAGES.YUE
+            ? `Troppi euro! (+€${res.diff}，畀多咗！)`
+            : `Troppi euro! (€${res.diff} too much)`;
+        drawMercato();
+      }
     });
-    if (ms.done) {
-      const fb = document.createElement('div');
-      fb.className = `immersion-feedback ${ms.correct ? '' : 'error'}`;
-      fb.style.marginTop = '10px';
-      fb.textContent = `${ms.feedback?.[lang] || ms.feedback?.en || ''} ${
-        ms.correct ? `(+₤${ms.coinsEarned + (state.talentBonuses?.mercatoBonus || 0)})` : ''
-      }`;
-      body.appendChild(fb);
-      const nextBtn = document.createElement('button');
-      nextBtn.className = 'btn-action primary';
-      nextBtn.style.marginTop = '10px';
-      nextBtn.textContent = 'Next Market Stall →';
-      nextBtn.addEventListener('click', () => {
-        mercatoIdx = (mercatoIdx + 1) % MERCATO_SCENARIOS.length;
-        mercatoSession = createMercatoSession(MERCATO_SCENARIOS[mercatoIdx]);
-        mercatoVendorBubble = '';
-        mercatoVendorMood = 'neutral';
-        renderMercatoPanel(sim.getState());
-      });
-      body.appendChild(nextBtn);
-    }
+  } else if (ms.stage === 'done') {
+    const totalEarned = ms.coinsEarned + (state.talentBonuses?.mercatoBonus || 0);
+    body.innerHTML = `
+      <div class="immersion-feedback">
+        <strong>🎉 Grazie mille!</strong> +₤${totalEarned} · 🌿 Fresh +25% (3 dishes in In Cucina!)
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button id="btn-m-next" class="btn-action primary">Next Market Stall →</button>
+        <button id="btn-m-hub" class="btn-action secondary">← City</button>
+      </div>
+    `;
+    body.querySelector('#btn-m-next')?.addEventListener('click', () => {
+      mercatoIdx = (mercatoIdx + 1) % MERCATO_SCENARIOS.length;
+      mercatoSession = createMercatoSession(MERCATO_SCENARIOS[mercatoIdx]);
+      mercatoVendorBubble = '';
+      mercatoVendorMood = 'neutral';
+      renderMercatoPanel(sim.getState());
+    });
+    body.querySelector('#btn-m-hub')?.addEventListener('click', () => {
+      showCityHub = true;
+      syncUI(sim.getState());
+    });
   }
 }
 

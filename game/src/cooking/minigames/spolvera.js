@@ -5,16 +5,18 @@ import {
   CANVAS_W,
   CANVAS_H,
   COOKING_PALETTE as P,
+  INK,
   clamp,
   gradeFromScore,
   normalizeDt,
   normalizeImmersionLevel,
-  drawTiledKitchenBg,
-  drawPixelBox,
-  drawTimerBar,
+  drawCartoonKitchenBg,
+  drawCartoonRect,
+  drawCartoonTimerBar,
+  drawCartoonBadge,
   spawnParticles,
   updateParticles,
-  drawParticles,
+  drawCartoonParticles,
   spawnFloater,
   updateFloaters,
   drawFloaters,
@@ -122,61 +124,70 @@ export const spolveraMinigame = {
   },
 
   render(ctx, state) {
-    drawTiledKitchenBg(ctx);
-    drawTimerBar(ctx, state.timeLeft, state.timeLimit);
+    drawCartoonKitchenBg(ctx);
+    drawCartoonTimerBar(ctx, state.timeLeft, state.timeLimit);
 
-    const dustColor = state.isCocoa ? '#5c3317' : P.GOLD_BRIGHT;
-    const dishFill = state.isCocoa ? P.CREAM : P.TOMATO;
-    const dishBorder = state.isCocoa ? P.WOOD_DARK : P.TOMATO_DARK;
+    const dustColor = state.isCocoa ? '#6b3a19' : '#ffe375';
+    const dishFill = state.isCocoa ? '#fff3dc' : '#dc432b';
 
-    // Ceramic serving plate
-    drawPixelBox(ctx, 74, 126, 332, 112, P.CREAM, P.ESPRESSO, P.WHITE);
+    // Contact shadow & glossy cel-shaded ceramic serving plate
+    drawCartoonRect(ctx, 74, 132, 336, 114, 28, 'rgba(47,26,16,0.2)', null, 0);
+    drawCartoonRect(ctx, 72, 124, 336, 114, 28, '#fff9ed', INK, 3, '#ffffff');
     // Dish base inside plate
-    drawPixelBox(ctx, 94, 140, 292, 84, dishFill, dishBorder);
+    drawCartoonRect(ctx, 94, 138, 292, 86, 20, dishFill, INK, 2.5, 'rgba(255,255,255,0.22)');
 
-    // 3 Sprinkle zones
+    // 3 Sprinkle zones with soft cartoon outlines & Parmigiano/cocoa flakes
     for (const z of state.zones) {
       const isSelected = z.index === state.selectedZone;
       const complete = z.count >= z.target;
       const zx = z.x - 40;
       const zy = 148;
       const zw = 80;
-      const zh = 68;
+      const zh = 66;
 
-      ctx.strokeStyle = complete ? P.OLIVE_LIGHT : isSelected ? P.GOLD_BRIGHT : P.CREAM;
-      ctx.lineWidth = isSelected ? 3 : 2;
-      if (ctx.strokeRect) ctx.strokeRect(zx, zy, zw, zh);
+      drawCartoonRect(
+        ctx,
+        zx,
+        zy,
+        zw,
+        zh,
+        12,
+        'rgba(255,255,255,0.08)',
+        complete ? '#79b84c' : isSelected ? P.GOLD_BRIGHT : 'rgba(255,247,230,0.65)',
+        isSelected ? 3 : 2
+      );
 
-      // Sprinkled specks
-      ctx.fillStyle = dustColor;
+      // Settled Parmigiano / cocoa flakes
       for (const sp of z.specks) {
-        ctx.fillRect(sp.x, sp.y, 4, 4);
+        drawCartoonRect(ctx, sp.x - 2, sp.y - 2, 6, 4, 2, dustColor, INK, 0.8);
       }
 
       // Count pips underneath
       for (let p = 0; p < z.target; p++) {
-        ctx.fillStyle = p < z.count ? P.GOLD_BRIGHT : P.ESPRESSO;
-        ctx.fillRect(z.x - 16 + p * 12, 224, 8, 6);
+        drawCartoonRect(ctx, z.x - 18 + p * 14, 222, 10, 7, 3, p < z.count ? P.GOLD_BRIGHT : '#3b2417', INK, 1.5);
       }
     }
 
-    // Shaker hovering above active zone
+    // Animated shaking cheese grater / shaker at tap point
     const sx = Math.round(state.shakerX);
-    const sy = 64 + Math.round(Math.sin(state.shakerAnim * Math.PI) * 14);
-    drawPixelBox(ctx, sx - 16, sy, 32, 44, state.isCocoa ? P.WOOD_DARK : P.CREAM_SHADE, P.ESPRESSO, P.WHITE);
-    drawPixelBox(ctx, sx - 14, sy + 42, 28, 8, P.STEEL_LIGHT, P.ESPRESSO);
+    const sy = 56 + Math.round(Math.sin(state.shakerAnim * Math.PI) * 16);
+    const tilt = Math.sin(state.shakerAnim * Math.PI * 3) * 0.22;
+    if (ctx.save) ctx.save();
+    if (ctx.translate && ctx.rotate) {
+      ctx.translate(sx, sy + 24);
+      ctx.rotate(tilt);
+      ctx.translate(-sx, -(sy + 24));
+    }
+    drawCartoonRect(ctx, sx - 18, sy, 36, 48, 10, state.isCocoa ? '#7a4424' : '#f7e6c4', INK, 2.8, '#ffffff');
+    drawCartoonRect(ctx, sx - 16, sy + 44, 32, 10, 4, '#cfd8e2', INK, 2.5);
+    if (ctx.restore) ctx.restore();
 
-    drawParticles(ctx, state.particles);
+    drawCartoonParticles(ctx, state.particles);
     drawFloaters(ctx, state.floaters);
 
-    if (ctx.fillText) {
-      const total = state.zones.reduce((s, z) => s + Math.min(z.count, z.target), 0);
-      const max = state.zones.length * TARGET_PER_ZONE;
-      ctx.font = 'bold 13px monospace';
-      ctx.textAlign = 'left';
-      ctx.fillStyle = P.ESPRESSO;
-      ctx.fillText(`SPOLVERA! ${total}/${max}`, 20, CANVAS_H - 26);
-    }
+    const total = state.zones.reduce((s, z) => s + Math.min(Math.floor(z.count), z.target), 0);
+    const max = state.zones.length * TARGET_PER_ZONE;
+    drawCartoonBadge(ctx, `🧀 SPOLVERA! ${total}/${max}`);
   },
 
   getResult(state) {
