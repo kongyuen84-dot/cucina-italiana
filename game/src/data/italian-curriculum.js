@@ -298,7 +298,7 @@ export const UPGRADES = Object.freeze({
 const CUSTOMER_PROFILES = Object.freeze({
   [CUSTOMER_ARCHETYPES.NONNA]: Object.freeze({
     archetype: CUSTOMER_ARCHETYPES.NONNA,
-    names: Object.freeze(['Nonna Lucia', 'Nonna Rosa', 'Nonna Giulia']),
+    names: Object.freeze(['Nonna Giulia', 'Nonna Rosa']),
     praise: Object.freeze([
       'Che meraviglia! Proprio come una volta!',
       'Bravissimo, tesoro! Buonissimo!',
@@ -311,7 +311,7 @@ const CUSTOMER_PROFILES = Object.freeze({
   }),
   [CUSTOMER_ARCHETYPES.STUDENTE]: Object.freeze({
     archetype: CUSTOMER_ARCHETYPES.STUDENTE,
-    names: Object.freeze(['Marco', 'Chiara', 'Luca', 'Sofia']),
+    names: Object.freeze(['Marco', 'Luca']),
     praise: Object.freeze([
       'Fantastico! Grazie mille!',
       'Buonissimo! Ci vediamo domani!',
@@ -324,7 +324,7 @@ const CUSTOMER_PROFILES = Object.freeze({
   }),
   [CUSTOMER_ARCHETYPES.TURISTA]: Object.freeze({
     archetype: CUSTOMER_ARCHETYPES.TURISTA,
-    names: Object.freeze(['Elena', 'Matteo', 'Giada']),
+    names: Object.freeze(['Chiara', 'Sofia']),
     praise: Object.freeze([
       'Delizioso! Viva la cucina italiana!',
       'Squisito! Grazie di cuore!',
@@ -337,7 +337,7 @@ const CUSTOMER_PROFILES = Object.freeze({
   }),
   [CUSTOMER_ARCHETYPES.SIGNORE]: Object.freeze({
     archetype: CUSTOMER_ARCHETYPES.SIGNORE,
-    names: Object.freeze(['Signor Rossi', 'Signor Conti', 'Signora Bianchi']),
+    names: Object.freeze(['Signor Rossi', 'Signor Conti']),
     praise: Object.freeze([
       'Eccellente! Complimenti allo chef!',
       'Molto bene, grazie davvero!',
@@ -350,7 +350,7 @@ const CUSTOMER_PROFILES = Object.freeze({
   }),
   [CUSTOMER_ARCHETYPES.CHEF]: Object.freeze({
     archetype: CUSTOMER_ARCHETYPES.CHEF,
-    names: Object.freeze(['Chef Antonio', 'Chef Lorenzo', 'Chef Vittoria']),
+    names: Object.freeze(['Chef Lorenzo', 'Chef Matteo']),
     praise: Object.freeze([
       'A regola d’arte! Chapeau!',
       'Ottima tecnica! Bravo!',

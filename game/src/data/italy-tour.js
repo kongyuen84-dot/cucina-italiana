@@ -107,7 +107,7 @@ export const ITALY_REGIONS = Object.freeze([
     regionIt: 'Veneto',
     city: Object.freeze({ it: 'Venezia', en: 'Venice', yue: '威尼斯' }),
     stampIcon: '🚤',
-    mapPos: Object.freeze({ x: 52, y: 21 }),
+    mapPos: Object.freeze({ x: 58, y: 20 }),
     targetOrders: 5,
     dishes: Object.freeze([DISH_IDS.TIRAMISU, DISH_IDS.AFFOGATO, DISH_IDS.ESPRESSO, DISH_IDS.SPRITZ]),
     greetingIt: 'Ciao da Venezia!',

@@ -1445,7 +1445,12 @@ function renderSkillTree(state) {
       : sel.effectDesc?.[lang] || sel.effectDesc?.en || '';
 
   const reqList = (sel.requires || [])
-    .map((r) => (state.unlockedNodes.includes(r) ? `✅ ${r}` : `🔒 ${r}`))
+    .map((r) => {
+      const rn = getSkillNode(r);
+      const rRec = rn?.dishId ? getRecipe(rn.dishId) : null;
+      const rLabel = rRec?.name?.it || rn?.name?.it || r;
+      return state.unlockedNodes.includes(r) ? `✅ ${rLabel}` : `🔒 ${rLabel}`;
+    })
     .join(', ');
   const reqHtml = sel.requires?.length
     ? `<div class="tree-req"><strong>${t('tree.requires', lang, { reqs: reqList })}</strong></div>`
