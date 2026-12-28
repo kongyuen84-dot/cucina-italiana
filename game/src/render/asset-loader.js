@@ -1,12 +1,28 @@
 // Illustrated Art Asset Manifest & Headless-Safe Image Loader (Route 1 Watercolor/Gouache)
 // 100% safe in Node.js (returns null when Image is undefined so procedural fallbacks work seamlessly).
 
+const AVAILABLE_CHARACTERS = Object.freeze({
+  nonna: './assets/art/characters/nonna.jpg',
+  chef: './assets/art/characters/chef.jpg',
+  signore: './assets/art/characters/signore.jpg',
+  studente: './assets/art/characters/studente.jpg',
+  turista: './assets/art/characters/turista.jpg',
+});
+
+const AVAILABLE_DISHES = Object.freeze({
+  bruschetta: './assets/art/dishes/bruschetta.jpg',
+});
+
 export const ART_MANIFEST = Object.freeze({
   bg_kitchen: './assets/art/bg-kitchen.jpg',
   bg_mercato: './assets/art/bg-mercato.jpg',
-  dishPath: (dishId) => `./assets/art/dishes/${dishId}.png`,
+  bg_ristorante: './assets/art/bg-ristorante.jpg',
+  bg_diario: './assets/art/bg-diario.jpg',
+  characters: AVAILABLE_CHARACTERS,
+  dishes: AVAILABLE_DISHES,
+  dishPath: (dishId) => AVAILABLE_DISHES[dishId] || `./assets/art/dishes/${dishId}.jpg`,
   producePath: (itemId) => `./assets/art/produce/${itemId}.png`,
-  characterPath: (archetype) => `./assets/art/characters/${archetype}.png`,
+  characterPath: (archetype) => AVAILABLE_CHARACTERS[archetype] || `./assets/art/characters/${archetype}.jpg`,
 });
 
 export function drawCoverImage(ctx, img, targetW, targetH) {
@@ -57,6 +73,14 @@ export function createAssetLoader() {
     if (typeof Image === 'undefined') return;
     requestImage('bg_kitchen', ART_MANIFEST.bg_kitchen);
     requestImage('bg_mercato', ART_MANIFEST.bg_mercato);
+    requestImage('bg_ristorante', ART_MANIFEST.bg_ristorante);
+    requestImage('bg_diario', ART_MANIFEST.bg_diario);
+    for (const [arch, src] of Object.entries(AVAILABLE_CHARACTERS)) {
+      requestImage(`char:${arch}`, src);
+    }
+    for (const [dishId, src] of Object.entries(AVAILABLE_DISHES)) {
+      requestImage(`dish:${dishId}`, src);
+    }
   }
 
   function getImage(key) {
@@ -66,8 +90,8 @@ export function createAssetLoader() {
   }
 
   function getDishImage(dishId) {
-    if (!dishId) return null;
-    return requestImage(`dish:${dishId}`, ART_MANIFEST.dishPath(dishId));
+    if (!dishId || !AVAILABLE_DISHES[dishId]) return null;
+    return requestImage(`dish:${dishId}`, AVAILABLE_DISHES[dishId]);
   }
 
   function getProduceImage(itemId) {
@@ -76,8 +100,8 @@ export function createAssetLoader() {
   }
 
   function getCharacterImage(archetype) {
-    if (!archetype) return null;
-    return requestImage(`char:${archetype}`, ART_MANIFEST.characterPath(archetype));
+    if (!archetype || !AVAILABLE_CHARACTERS[archetype]) return null;
+    return requestImage(`char:${archetype}`, AVAILABLE_CHARACTERS[archetype]);
   }
 
   return {

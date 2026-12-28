@@ -321,6 +321,49 @@ h1, h2, h3, .passport-title, .italian-line {
   gap: 12px;
 }
 
+#panel-ristorante {
+  background: linear-gradient(rgba(255, 250, 240, 0.72), rgba(247, 235, 212, 0.84)),
+    url('./assets/art/bg-ristorante.jpg') center / cover no-repeat;
+}
+
+#panel-diario {
+  background: linear-gradient(rgba(255, 250, 240, 0.76), rgba(247, 235, 212, 0.86)),
+    url('./assets/art/bg-diario.jpg') center / cover no-repeat;
+}
+
+#panel-ristorante .immersion-header,
+#panel-diario .immersion-header {
+  background: rgba(255, 250, 240, 0.88);
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(158, 116, 78, 0.55);
+}
+
+.char-medallion {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #e6b13c;
+  box-shadow: 0 4px 12px rgba(46, 28, 20, 0.25);
+  flex-shrink: 0;
+}
+
+.dish-medallion {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #c85a32;
+  box-shadow: 0 4px 10px rgba(46, 28, 20, 0.2);
+}
+
+.ristorante-guest-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .immersion-panel.hidden {
   display: none;
 }

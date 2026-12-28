@@ -821,12 +821,16 @@ function renderRistorantePanel(state) {
   const custGloss = sc.customerGloss?.[lang] || sc.customerGloss?.en || '';
   const issue = sc.issueTag?.[lang] || sc.issueTag?.en || '';
 
+  const custArch = sc.archetype || 'nonna';
   panelRistorante.innerHTML = `
     <div class="immersion-header">
-      <div>
-        <h3>🍽️ Al Ristorante — <span class="hud-pill">${issue}</span></h3>
-        <div class="italian-line">"${sc.customerLineIt}" <button id="btn-r-speak" class="btn-chip">🔊</button></div>
-        <div class="hint-line">${custGloss}</div>
+      <div class="ristorante-guest-row">
+        <img src="./assets/art/characters/${custArch}.jpg" class="char-medallion" alt="${custArch}" />
+        <div>
+          <h3>🍽️ Al Ristorante — <span class="hud-pill">${issue}</span></h3>
+          <div class="italian-line">"${sc.customerLineIt}" <button id="btn-r-speak" class="btn-chip">🔊</button></div>
+          <div class="hint-line">${custGloss}</div>
+        </div>
       </div>
       <span class="hud-pill olive">★ ${state.reputation}</span>
     </div>
@@ -1458,10 +1462,20 @@ function renderSkillTree(state) {
     ? `<div class="tree-req"><strong>${t('tree.requires', lang, { reqs: reqList })}</strong></div>`
     : '';
 
+  const hasDishArt = sel.dishId && Boolean(artAssets.getDishImage(sel.dishId));
+  const dishThumbHtml = hasDishArt
+    ? `<img src="./assets/art/dishes/${sel.dishId}.jpg" class="dish-medallion" alt="${titleIt}" />`
+    : '';
+
   inspectorEl.innerHTML = `
-    <div><span class="hud-pill">${kindTag}</span></div>
-    <h3>${sel.icon || recipe?.icon || '🍽️'} ${titleIt}</h3>
-    <div class="hint-line">${titleTr}</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <div>
+        <div><span class="hud-pill">${kindTag}</span></div>
+        <h3>${sel.icon || recipe?.icon || '🍽️'} ${titleIt}</h3>
+        <div class="hint-line">${titleTr}</div>
+      </div>
+      ${dishThumbHtml}
+    </div>
     <div>${desc}</div>
     ${reqHtml}
   `;

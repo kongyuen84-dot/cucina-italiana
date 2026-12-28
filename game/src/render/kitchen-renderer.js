@@ -288,6 +288,50 @@ export function createKitchenRenderer(canvas, opts = {}) {
   let lastTimeMs = 0;
   artAssets.preloadCore();
 
+  function drawWatercolorMedallion(img, cx, cy, radius, outerColor = PALETTE.GOLD, innerColor = PALETTE.TERRACOTTA) {
+    if (!img || !img.naturalWidth || !img.naturalHeight) return false;
+    ctx.save();
+    // Soft drop shadow
+    ctx.fillStyle = 'rgba(47, 26, 16, 0.25)';
+    ctx.beginPath();
+    ctx.arc(cx, cy + 3, radius + 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Circular clip & cover-fit image
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.clip();
+    const minSide = Math.min(img.naturalWidth, img.naturalHeight);
+    const sx = (img.naturalWidth - minSide) / 2;
+    const sy = (img.naturalHeight - minSide) / 2;
+    ctx.drawImage(img, sx, sy, minSide, minSide, cx - radius, cy - radius, radius * 2, radius * 2);
+    ctx.restore();
+
+    // Inner terracotta rim + outer gold rim
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = innerColor;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius + 2.5, 0, Math.PI * 2);
+    ctx.strokeStyle = outerColor;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.restore();
+    return true;
+  }
+
+  function drawDishVisual(dishId, cx, cy, radius) {
+    const dishImg = artAssets.getDishImage(dishId);
+    if (dishImg && drawWatercolorMedallion(dishImg, cx, cy, radius, '#fffaf0', OUTLINE)) {
+      return;
+    }
+    drawCartoonDish(ctx, dishId, cx, cy, radius);
+  }
+
   function drawCityNameplate(state) {
     const region = (state && state.currentRegionId) ? getRegion(state.currentRegionId) : null;
     if (!region) return;
@@ -489,7 +533,7 @@ export function createKitchenRenderer(canvas, opts = {}) {
       drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 14, 'rgba(255, 250, 240, 0.96)', OUTLINE, 3);
 
       // Cel-shaded cartoon dish icon
-      drawCartoonDish(ctx, selected.dishId, boxX + 38, boxY + 36, 23);
+      drawDishVisual(selected.dishId, boxX + 38, boxY + 36, 23);
 
       ctx.fillStyle = OUTLINE;
       ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
@@ -555,12 +599,26 @@ export function createKitchenRenderer(canvas, opts = {}) {
             ? 'happy'
             : 'neutral';
 
-      // Animated 2D cartoon customer!
-      drawCartoonCharacter(ctx, order.archetype || 'nonna', slot.x + 50, slot.y + 156, 1.05, {
-        timeMs: timeMs + i * 310,
-        mood,
-        talking: isSelected,
-      });
+      // Animated watercolor portrait medallion (with cartoon fallback)
+      const charImg = artAssets.getCharacterImage(order.archetype || 'nonna');
+      if (charImg) {
+        const bob = mood === 'delighted'
+          ? -Math.abs(Math.sin((timeMs + i * 310) / 170)) * 7
+          : Math.sin((timeMs + i * 310) / 420) * 2.5;
+        const borderCol = isSelected ? PALETTE.GOLD : '#f5d796';
+        drawWatercolorMedallion(charImg, slot.x + 48, slot.y + 132 + bob, 38, borderCol, PALETTE.TERRACOTTA);
+        if (mood === 'delighted' || mood === 'impatient') {
+          ctx.font = '16px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(mood === 'delighted' ? '✨' : '💦', slot.x + 80, slot.y + 102 + bob);
+        }
+      } else {
+        drawCartoonCharacter(ctx, order.archetype || 'nonna', slot.x + 50, slot.y + 156, 1.05, {
+          timeMs: timeMs + i * 310,
+          mood,
+          talking: isSelected,
+        });
+      }
 
       // Cel-shaded speech bubble
       const bx = slot.x + 98;
@@ -756,7 +814,7 @@ export function createKitchenRenderer(canvas, opts = {}) {
       ? ((state && state.platedDish && state.platedDish.dishId) || (selected && selected.dishId))
       : null;
     if (platedId) {
-      drawCartoonDish(ctx, platedId, tcx, tcy, 22);
+      drawDishVisual(platedId, tcx, tcy, 22);
     } else {
       ctx.beginPath();
       ctx.arc(tcx, tcy, 20, 0, Math.PI * 2);
@@ -781,7 +839,7 @@ export function createKitchenRenderer(canvas, opts = {}) {
       const boxH = 72;
       drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 16, 'rgba(255, 250, 240, 0.90)', OUTLINE, 2.5);
 
-      drawCartoonDish(ctx, selected.dishId, boxX + 38, boxY + 36, 23);
+      drawDishVisual(selected.dishId, boxX + 38, boxY + 36, 23);
 
       ctx.fillStyle = OUTLINE;
       ctx.font = 'bold 14px Georgia, "Palatino Linotype", serif';
