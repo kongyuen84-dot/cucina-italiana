@@ -1,4 +1,5 @@
 import { getRegion } from '../data/italy-tour.js';
+import { artAssets, drawCoverImage } from './asset-loader.js';
 import { drawCartoonCharacter, drawCartoonProduce } from './cartoon-art.js';
 import { createVfxEngine } from './vfx-engine.js';
 
@@ -39,6 +40,7 @@ function roundRect(ctx, x, y, w, h, r) {
 export function createMercatoRenderer(canvas, opts = {}) {
   const ctx = canvas.getContext('2d');
   const vfx = opts.vfx || createVfxEngine();
+  artAssets.preloadCore();
 
   function hitTestItem(x, y, items = []) {
     for (let i = 0; i < items.length; i++) {
@@ -144,47 +146,59 @@ export function createMercatoRenderer(canvas, opts = {}) {
       awningB: '#fff5df',
     };
 
-    drawPiazzaBackdrop(theme);
+    const bgImg = artAssets.getImage('bg_mercato');
+    const hasBg = Boolean(bgImg);
 
-    // Scalloped striped regional awning with bold cartoon outline
-    const stripeW = 32;
-    for (let x = 0; x < MERCATO_W; x += stripeW) {
-      ctx.fillStyle = (x / stripeW) % 2 === 0 ? theme.awningA : theme.awningB;
-      ctx.fillRect(x, 0, stripeW, 42);
-      ctx.beginPath();
-      ctx.arc(x + stripeW / 2, 42, stripeW / 2, 0, Math.PI);
-      ctx.fill();
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2;
-      ctx.stroke();
+    if (hasBg) {
+      drawCoverImage(ctx, bgImg, MERCATO_W, MERCATO_H);
+      // Subtle warm vignette so interactive cards read effortlessly
+      ctx.fillStyle = 'rgba(47, 26, 16, 0.12)';
+      ctx.fillRect(0, 0, MERCATO_W, MERCATO_H);
+    } else {
+      drawPiazzaBackdrop(theme);
+
+      // Scalloped striped regional awning with bold cartoon outline
+      const stripeW = 32;
+      for (let x = 0; x < MERCATO_W; x += stripeW) {
+        ctx.fillStyle = (x / stripeW) % 2 === 0 ? theme.awningA : theme.awningB;
+        ctx.fillRect(x, 0, stripeW, 42);
+        ctx.beginPath();
+        ctx.arc(x + stripeW / 2, 42, stripeW / 2, 0, Math.PI);
+        ctx.fill();
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      drawStringLights(timeMs);
     }
 
-    drawStringLights(timeMs);
-
     // Wooden market sign
-    roundRect(ctx, 188, 7, 264, 28, 8);
-    ctx.fillStyle = '#6b3e1f';
+    roundRect(ctx, 188, 7, 264, 28, 12);
+    ctx.fillStyle = 'rgba(78, 42, 18, 0.9)';
     ctx.fill();
     ctx.strokeStyle = '#e6b13c';
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2;
     ctx.stroke();
     ctx.fillStyle = '#fff8eb';
-    ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
+    ctx.font = 'bold 13px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.fillText(`AL MERCATO · ${(reg?.city?.it || regionId).toUpperCase()}`, 320, 26);
 
-    // Soft contact shadow under stall
-    ctx.fillStyle = 'rgba(47, 26, 16, 0.2)';
-    roundRect(ctx, 16, 76, 414, 176, 10);
-    ctx.fill();
+    if (!hasBg) {
+      // Soft contact shadow under stall
+      ctx.fillStyle = 'rgba(47, 26, 16, 0.2)';
+      roundRect(ctx, 16, 76, 414, 176, 10);
+      ctx.fill();
 
-    // 2-tier weathered woodgrain stall frame
-    roundRect(ctx, 12, 70, 414, 176, 10);
-    ctx.fillStyle = '#8b5329';
-    ctx.fill();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 3;
-    ctx.stroke();
+      // 2-tier weathered woodgrain stall frame
+      roundRect(ctx, 12, 70, 414, 176, 10);
+      ctx.fillStyle = '#8b5329';
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
 
     const items = scenario?.stallItems || [];
     for (let i = 0; i < items.length; i++) {
@@ -195,21 +209,16 @@ export function createMercatoRenderer(canvas, opts = {}) {
       const isPicked = needed > 0 ? count >= needed : pickedIds.includes(item.id);
       const isDragged = drag && drag.item?.id === item.id;
 
-      // Cel-shaded wooden crate
-      roundRect(ctx, r.x, r.y, r.w, r.h, 8);
-      ctx.fillStyle = isPicked ? '#e2f2d5' : '#c98a4b';
+      // Warm parchment produce card (translucent over watercolor bg)
+      roundRect(ctx, r.x, r.y, r.w, r.h, 12);
+      ctx.fillStyle = isPicked
+        ? 'rgba(226, 242, 213, 0.94)'
+        : hasBg
+          ? 'rgba(255, 248, 235, 0.9)'
+          : '#c98a4b';
       ctx.fill();
-      // Plank grain & highlight
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
-      ctx.fillRect(r.x + 4, r.y + 3, r.w - 8, 10);
-      ctx.strokeStyle = 'rgba(47, 26, 16, 0.16)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(r.x + 4, r.y + 42);
-      ctx.lineTo(r.x + r.w - 4, r.y + 42);
-      ctx.stroke();
-      ctx.strokeStyle = isPicked ? '#3b8c52' : INK;
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = isPicked ? '#3b8c52' : 'rgba(92, 51, 23, 0.78)';
+      ctx.lineWidth = 2;
       ctx.stroke();
 
       // Corner nails
@@ -265,26 +274,28 @@ export function createMercatoRenderer(canvas, opts = {}) {
       }
     }
 
-    // Zio Marco (Italian Uncle) prominently behind right-side counter
-    const charMood =
-      vendorMood === 'happy' ? 'delighted' : vendorMood === 'wrong' ? 'shake' : 'happy';
-    drawCartoonCharacter(ctx, 'vendor', 536, 198, 1.05, {
-      timeMs,
-      mood: charMood,
-      talking: Boolean(vendorBubble),
-    });
+    if (!hasBg) {
+      // Zio Marco (Italian Uncle) procedural fallback behind right-side counter
+      const charMood =
+        vendorMood === 'happy' ? 'delighted' : vendorMood === 'wrong' ? 'shake' : 'happy';
+      drawCartoonCharacter(ctx, 'vendor', 536, 198, 1.05, {
+        timeMs,
+        mood: charMood,
+        talking: Boolean(vendorBubble),
+      });
 
-    // Vendor wooden counter with contact shadow
-    ctx.fillStyle = 'rgba(47, 26, 16, 0.22)';
-    roundRect(ctx, 448, 220, 184, 58, 8);
-    ctx.fill();
+      // Vendor wooden counter with contact shadow
+      ctx.fillStyle = 'rgba(47, 26, 16, 0.22)';
+      roundRect(ctx, 448, 220, 184, 58, 8);
+      ctx.fill();
 
-    roundRect(ctx, 444, 214, 184, 58, 8);
-    ctx.fillStyle = '#a86b3c';
-    ctx.fill();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
+      roundRect(ctx, 444, 214, 184, 58, 8);
+      ctx.fillStyle = '#a86b3c';
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
 
     // Charming wooden nameplate: Zio Marco
     roundRect(ctx, 480, 226, 112, 24, 6);

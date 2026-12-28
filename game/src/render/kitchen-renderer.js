@@ -13,6 +13,7 @@ import {
 import { getRegion } from '../data/italy-tour.js';
 import { drawCartoonCharacter, drawCartoonDish } from './cartoon-art.js';
 import { createVfxEngine } from './vfx-engine.js';
+import { artAssets, drawCoverImage } from './asset-loader.js';
 
 const W = KITCHEN_CANVAS.WIDTH;
 const H = KITCHEN_CANVAS.HEIGHT;
@@ -285,6 +286,25 @@ export function createKitchenRenderer(canvas, opts = {}) {
   const ctx = canvas ? canvas.getContext('2d') : null;
   const vfx = opts.vfx || createVfxEngine();
   let lastTimeMs = 0;
+  artAssets.preloadCore();
+
+  function drawCityNameplate(state) {
+    const region = (state && state.currentRegionId) ? getRegion(state.currentRegionId) : null;
+    if (!region) return;
+    const icon = region.stampIcon || '🇮🇹';
+    const cityIt = (region.city && region.city.it ? region.city.it : region.id).toUpperCase();
+    const regIt = (region.regionIt || '').toUpperCase();
+    const plateText = regIt ? `${icon} ${cityIt} · ${regIt}` : `${icon} ${cityIt}`;
+    const plateW = 260;
+    const plateH = 28;
+    const plateX = Math.round((W - plateW) / 2);
+    const plateY = 8;
+    drawRoundedRect(ctx, plateX, plateY, plateW, plateH, 10, 'rgba(47, 26, 16, 0.86)', PALETTE.GOLD, 2.2);
+    ctx.fillStyle = PALETTE.CREAM;
+    ctx.font = 'bold 12px Georgia, "Palatino Linotype", serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(plateText, W / 2, plateY + 18);
+  }
 
   function drawSkyAndAwning(state, timeMs) {
     const region = (state && state.currentRegionId) ? getRegion(state.currentRegionId) : null;
@@ -616,25 +636,27 @@ export function createKitchenRenderer(canvas, opts = {}) {
     }
   }
 
-  function drawWorkbench(state, timeMs, hoveredId) {
-    // Warm butcher-block wooden counter with weathered woodgrain & nail accents
-    ctx.fillStyle = '#b87642';
-    ctx.fillRect(0, 356, W, H - 356);
-    ctx.fillStyle = '#d4945e';
-    ctx.fillRect(0, 356, W, 10);
-    ctx.fillStyle = OUTLINE;
-    ctx.fillRect(0, 366, W, 3);
-    ctx.fillStyle = PALETTE.WOOD_DARK;
-    ctx.fillRect(0, 578, W, 22);
-    for (let y = 418; y < 578; y += 52) {
-      ctx.fillStyle = 'rgba(47, 26, 16, 0.16)';
-      ctx.fillRect(0, y, W, 2.5);
-      // Subtle wood plank nail dots
-      ctx.fillStyle = 'rgba(47, 26, 16, 0.35)';
-      for (const nx of [16, 184, 346, 508, 670, 834, 944]) {
-        ctx.beginPath();
-        ctx.arc(nx, y + 10, 2.2, 0, Math.PI * 2);
-        ctx.fill();
+  function drawWorkbench(state, timeMs, hoveredId, hasPaintedBg = false) {
+    if (!hasPaintedBg) {
+      // Warm butcher-block wooden counter with weathered woodgrain & nail accents
+      ctx.fillStyle = '#b87642';
+      ctx.fillRect(0, 356, W, H - 356);
+      ctx.fillStyle = '#d4945e';
+      ctx.fillRect(0, 356, W, 10);
+      ctx.fillStyle = OUTLINE;
+      ctx.fillRect(0, 366, W, 3);
+      ctx.fillStyle = PALETTE.WOOD_DARK;
+      ctx.fillRect(0, 578, W, 22);
+      for (let y = 418; y < 578; y += 52) {
+        ctx.fillStyle = 'rgba(47, 26, 16, 0.16)';
+        ctx.fillRect(0, y, W, 2.5);
+        // Subtle wood plank nail dots
+        ctx.fillStyle = 'rgba(47, 26, 16, 0.35)';
+        for (const nx of [16, 184, 346, 508, 670, 834, 944]) {
+          ctx.beginPath();
+          ctx.arc(nx, y + 10, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
 
@@ -644,25 +666,27 @@ export function createKitchenRenderer(canvas, opts = {}) {
     const pulse = 0.5 + 0.5 * Math.sin(timeMs / 240);
     const lang = (state && state.language) || LANGUAGES.EN;
 
-    // 5 Interactive Cooking Stations
+    // 5 Interactive Cooking Stations (sleek warm translucent parchment tokens over painted workbench)
     for (const st of WORKBENCH_STATIONS) {
       const isHovered = hoveredId === st.id;
       const isTarget = nextStationId === st.id && selected && !selected.readyToServe;
       const lift = isHovered ? -5 : 0;
 
       const cardFill = isTarget
-        ? `rgba(255, 248, 224, ${0.9 + pulse * 0.1})`
+        ? `rgba(255, 248, 224, ${0.82 + pulse * 0.14})`
         : isHovered
-          ? 'rgba(255, 250, 240, 0.88)'
-          : 'rgba(255, 250, 240, 0.72)';
+          ? 'rgba(255, 250, 240, 0.80)'
+          : hasPaintedBg
+            ? 'rgba(255, 248, 234, 0.56)'
+            : 'rgba(255, 250, 240, 0.72)';
       const borderColor = isTarget ? PALETTE.GOLD : isHovered ? PALETTE.TERRACOTTA : OUTLINE;
-      const borderW = isTarget || isHovered ? 3.8 : 2.6;
+      const borderW = isTarget || isHovered ? 3.5 : 2.2;
 
-      drawRoundedRect(ctx, st.x, st.y + lift, st.w, st.h, 16, cardFill, borderColor, borderW);
+      drawRoundedRect(ctx, st.x, st.y + lift, st.w, st.h, 18, cardFill, borderColor, borderW);
       drawStationArt(ctx, st.id, st.x + st.w / 2, st.y + 66 + lift, timeMs);
 
       ctx.fillStyle = OUTLINE;
-      ctx.font = 'bold 15px "Trebuchet MS", sans-serif';
+      ctx.font = 'bold 15px Georgia, "Palatino Linotype", serif';
       ctx.textAlign = 'center';
       ctx.fillText(st.labelIt, st.x + st.w / 2, st.y + 134 + lift);
 
@@ -672,7 +696,7 @@ export function createKitchenRenderer(canvas, opts = {}) {
           ? st.pronunciation
           : `${st.subEn} · ${st.pronunciation}`;
       ctx.fillStyle = PALETTE.TERRACOTTA_DARK;
-      ctx.font = 'bold 11px sans-serif';
+      ctx.font = 'bold 11px "Segoe UI", system-ui, sans-serif';
       ctx.fillText(subLabel, st.x + st.w / 2, st.y + 154 + lift);
     }
 
@@ -748,6 +772,48 @@ export function createKitchenRenderer(canvas, opts = {}) {
     ctx.fillText(hasPlated ? 'SERVI!' : 'PIATTO', tcx, TRAY_RECT.y + 78 + trayLift);
   }
 
+  function drawRecipeRibbonOnly(state, timeMs) {
+    const selected = getSelectedOrder(state);
+    if (selected && Array.isArray(selected.steps) && selected.steps.length > 0) {
+      const boxW = 556;
+      const boxX = Math.round((W - boxW) / 2);
+      const boxY = 268;
+      const boxH = 72;
+      drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 16, 'rgba(255, 250, 240, 0.90)', OUTLINE, 2.5);
+
+      drawCartoonDish(ctx, selected.dishId, boxX + 38, boxY + 36, 23);
+
+      ctx.fillStyle = OUTLINE;
+      ctx.font = 'bold 14px Georgia, "Palatino Linotype", serif';
+      ctx.textAlign = 'left';
+      const title = selected.dishName || selected.dishId.toUpperCase();
+      ctx.fillText(title, boxX + 74, boxY + 24);
+
+      const completed = Number.isFinite(selected.completedSteps) ? selected.completedSteps : 0;
+      const stepStartX = boxX + 74;
+      const stepW = 108;
+      selected.steps.forEach((verbId, i) => {
+        const sx = stepStartX + i * (stepW + 8);
+        const sy = boxY + 34;
+        const isDone = i < completed;
+        const isNext = i === completed && !selected.readyToServe;
+        const pulse = isNext ? 0.5 + 0.5 * Math.sin(timeMs / 220) : 0;
+        const bg = isDone
+          ? PALETTE.OLIVE
+          : isNext
+            ? `rgba(245, 194, 66, ${0.84 + pulse * 0.16})`
+            : PALETTE.TILE_DARK;
+        const fg = isDone ? PALETTE.CREAM : OUTLINE;
+        drawRoundedRect(ctx, sx, sy, stepW, 27, 8, bg, OUTLINE, 2);
+        ctx.fillStyle = fg;
+        ctx.font = 'bold 12px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        const mark = isDone ? '✓ ' : `${i + 1}. `;
+        ctx.fillText(`${mark}${verbId.toUpperCase()}`, sx + stepW / 2, sy + 18);
+      });
+    }
+  }
+
   function render(state, timeMs = 0, hoveredId = null) {
     if (!ctx) return;
     const dtMs = lastTimeMs > 0 ? Math.min(64, Math.max(0, timeMs - lastTimeMs)) : 16.67;
@@ -759,10 +825,30 @@ export function createKitchenRenderer(canvas, opts = {}) {
     ctx.imageSmoothingEnabled = true;
     ctx.clearRect(0, 0, W, H);
     ctx.translate(shake.x, shake.y);
-    drawSkyAndAwning(state, timeMs);
-    drawCustomers(state, timeMs, hoveredId);
-    drawBacksplashAndRibbon(state, timeMs);
-    drawWorkbench(state, timeMs, hoveredId);
+
+    const bgImg = artAssets.getImage('bg_kitchen');
+    const hasPaintedBg = Boolean(bgImg && drawCoverImage(ctx, bgImg, W, H));
+    if (hasPaintedBg) {
+      // Subtle regional atmosphere tint so all 8 Italian cities feel distinct
+      const region = (state && state.currentRegionId) ? getRegion(state.currentRegionId) : null;
+      if (region && region.theme && region.theme.skyTop) {
+        ctx.save();
+        ctx.globalAlpha = 0.10;
+        ctx.fillStyle = region.theme.skyTop;
+        ctx.fillRect(0, 0, W, 250);
+        ctx.restore();
+      }
+      drawCityNameplate(state);
+      drawCustomers(state, timeMs, hoveredId);
+      drawRecipeRibbonOnly(state, timeMs);
+      drawWorkbench(state, timeMs, hoveredId, true);
+    } else {
+      drawSkyAndAwning(state, timeMs);
+      drawCustomers(state, timeMs, hoveredId);
+      drawBacksplashAndRibbon(state, timeMs);
+      drawWorkbench(state, timeMs, hoveredId, false);
+    }
+
     vfx.render(ctx);
     ctx.restore();
   }

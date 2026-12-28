@@ -38,6 +38,7 @@ import { t } from './data/i18n.js';
 import { getMinigameById } from './cooking/registry.js';
 import { createKitchenRenderer } from './render/kitchen-renderer.js';
 import { createMercatoRenderer } from './render/mercato-renderer.js';
+import { artAssets } from './render/asset-loader.js';
 import { createSoundEngine } from './audio/sound-engine.js';
 import {
   isVoiceEnabled,
@@ -88,6 +89,7 @@ function saveProgress() {
 }
 
 loadProgress();
+artAssets.preloadCore();
 
 const kitchenCanvas = document.getElementById('kitchen-canvas');
 const mgCanvas = document.getElementById('minigame-canvas');

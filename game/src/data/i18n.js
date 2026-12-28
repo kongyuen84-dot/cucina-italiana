@@ -7,7 +7,7 @@ export { VERB_GUIDE } from './italian-curriculum.js';
 export const STRINGS = Object.freeze({
   [LANGUAGES.EN]: Object.freeze({
     appTitle: 'Mercato del Sole',
-    appSubtitle: 'Culinary Road Trip & 16-Bit Italian Kitchen',
+    appSubtitle: 'Culinary Road Trip & Illustrated Italian Kitchen',
     startDay: 'Start Italy Tour',
     startEndless: 'Continue Tour',
     nextDay: 'Next City Stop',
@@ -96,7 +96,7 @@ export const STRINGS = Object.freeze({
     'tour.lockedStamps': 'Need {n} stamps',
     'tour.stampEarned': 'Stamp Earned!',
     'tour.stampsCount': '{done}/{total} Stamps',
-    'title.eyebrow': 'PASSAPORTO GASTRONOMICO · 16-BIT ITALIA',
+    'title.eyebrow': 'PASSAPORTO GASTRONOMICO · ITALIA',
     'title.subtitle': 'Cook 24 iconic dishes across 8 Italian cities & learn real Italian step by step.',
     'title.langPrompt': 'Choose your guide language',
     'title.startTour': '🇮🇹 Start Italy Tour (Roma)',
@@ -122,7 +122,7 @@ export const STRINGS = Object.freeze({
 
   [LANGUAGES.YUE]: Object.freeze({
     appTitle: '太陽市集 Mercato del Sole',
-    appSubtitle: '環遊意大利 16-Bit 料理美食之旅',
+    appSubtitle: '環遊意大利手繪水彩料理美食之旅',
     startDay: '出發環遊意大利',
     startEndless: '繼續意大利之旅',
     nextDay: '前往下一站',
@@ -211,7 +211,7 @@ export const STRINGS = Object.freeze({
     'tour.lockedStamps': '需要 {n} 個印章',
     'tour.stampEarned': '已獲印章！',
     'tour.stampsCount': '{done}/{total} 印章',
-    'title.eyebrow': '🇮🇹 意大利美食護照 · 16-BIT 廚房之旅',
+    'title.eyebrow': '🇮🇹 意大利美食護照 · 水彩廚房之旅',
     'title.subtitle': '走訪 8 大意大利城市親手煮出 24 款經典料理，邊玩邊學地道意大利文！',
     'title.langPrompt': '選擇教學語言（零新手適用）',
     'title.startTour': '🇮🇹 出發環遊意大利（由羅馬開始）',
@@ -237,7 +237,7 @@ export const STRINGS = Object.freeze({
 
   [LANGUAGES.IT]: Object.freeze({
     appTitle: 'Mercato del Sole',
-    appSubtitle: 'Giro d’Italia in Cucina 16-Bit',
+    appSubtitle: 'Giro d’Italia in Cucina',
     startDay: 'Partiamo da Roma!',
     startEndless: 'Continua il Viaggio',
     nextDay: 'Prossima Tappa',
