@@ -246,7 +246,7 @@ function startMinigameRuntime(state) {
     talentBonuses: state.talentBonuses || {},
   });
 
-  activeMg = { mod, state: mgState, finishTimerMs: 0, completed: false };
+  activeMg = { mod, state: mgState, finishTimerMs: 0, completed: false, midSpoken: false };
 
   const verbInfo = VERB_GUIDE?.[meta.verbId];
   const verbCmd = verbInfo?.it || mod.verbIt || `${meta.verbId.toUpperCase()}!`;
@@ -274,7 +274,7 @@ function startMinigameRuntime(state) {
   mgResultBanner.classList.add('hidden');
   mgResultBanner.textContent = '';
 
-  speakItalian(verbCmd, { rate: 0.85, interrupt: true });
+  speakItalian(`${verbCmd} ${recipe?.name?.it || ''}`.trim(), { rate: 0.85, interrupt: true });
 }
 
 function processSimEvents(state) {
@@ -553,6 +553,10 @@ function switchMode(mode) {
       mercatoVendorMood = 'neutral';
     }
     renderMercatoPanel(state);
+    const mSc = mercatoSession?.getState()?.scenario;
+    if (mSc?.listIt) {
+      speakItalian(`Buongiorno! ${mSc.listIt}`, { rate: 0.88, interrupt: true });
+    }
   } else if (mode === IMMERSION_MODES.RISTORANTE) {
     const matchIdx = RISTORANTE_SCENARIOS.findIndex((s) => s.regionId === regId);
     if (!ristoranteSession || (matchIdx >= 0 && ristoranteSession.getState().scenario.regionId !== regId)) {
@@ -690,7 +694,7 @@ function renderMercatoPanel(state) {
     } else {
       sound.play('error');
       mercatoRenderer?.vfx?.triggerShake(4, 160);
-      speakItalian('No!', { rate: 0.9, interrupt: true });
+      speakItalian('No, non è nella lista!', { rate: 0.88, interrupt: true });
       mercatoVendorMood = 'wrong';
       mercatoVendorBubble =
         lang === LANGUAGES.YUE
@@ -810,8 +814,8 @@ function renderMercatoPanel(state) {
         sound.play('bene');
         const npWord = IT_NUMBERS[h.newPrice] || String(h.newPrice);
         mercatoVendorMood = 'happy';
-        mercatoVendorBubble = `${h.lineIt} Sono ${npWord} euro! (€${h.newPrice})`;
-        speakItalian(`${h.lineIt} Sono ${npWord} euro!`, { rate: 0.85, interrupt: true });
+        mercatoVendorBubble = `Va bene, ${npWord} euro! (€${h.newPrice})`;
+        speakItalian(`Va bene, ${npWord} euro!`, { rate: 0.85, interrupt: true });
         renderMercatoPanel(sim.getState());
       }
     });
@@ -1942,6 +1946,10 @@ function tick(nowMs) {
   } else if (state.phase === PHASES.COOKING_MINIGAME && activeMg) {
     if (!activeMg.completed) {
       activeMg.mod.update(activeMg.state, dtMs / 1000);
+      if (!activeMg.midSpoken && (activeMg.state?.progress ?? 0) >= 0.5) {
+        activeMg.midSpoken = true;
+        speakItalian('Bravo!', { rate: 0.92, interrupt: false });
+      }
       const res = activeMg.mod.getResult(activeMg.state);
       if (res && res.done) {
         activeMg.completed = true;
@@ -1950,6 +1958,13 @@ function tick(nowMs) {
         const gradeLabel = t(`grade.${res.grade}`, state.lang);
         mgResultBanner.textContent = `${gradeLabel} (${res.score}%)`;
         mgResultBanner.classList.remove('hidden');
+        const finishPhrase =
+          res.grade === GRADES.PERFETTO
+            ? 'Perfetto!'
+            : res.grade === GRADES.BENE
+              ? 'Bene!'
+              : 'Peccato, riprova!';
+        speakItalian(finishPhrase, { rate: 0.9, interrupt: true });
       }
     } else {
       activeMg.finishTimerMs -= dtMs;

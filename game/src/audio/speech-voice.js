@@ -122,24 +122,29 @@ export function speakItalian(text, opts = {}) {
     return false;
   }
 
-  const voice = cachedItalianVoice || pickBestItalianVoice();
-  if (!voice) {
-    playMelodicBlipFallback(cleanText, opts.baseHz || 360);
-    return false;
-  }
+  // Always refresh voice list so async-loaded Italian voices are picked up immediately
+  const voice = pickBestItalianVoice() || cachedItalianVoice;
 
   try {
+    const synth = window.speechSynthesis;
     if (opts.interrupt !== false) {
-      window.speechSynthesis.cancel();
+      synth.cancel();
+    }
+    if (typeof synth.resume === 'function') {
+      synth.resume();
     }
     const utter = new SpeechSynthesisUtterance(cleanText);
     utter.lang = 'it-IT';
-    utter.voice = voice;
+    // Assign explicit Italian voice when available; otherwise leave unset so the
+    // browser's built-in it-IT TTS engine speaks instead of staying silent.
+    if (voice) {
+      utter.voice = voice;
+    }
     const rawRate = Number.isFinite(opts.rate) ? opts.rate : 0.94;
     utter.rate = Math.max(0.5, Math.min(1.5, rawRate));
     utter.pitch = Number.isFinite(opts.pitch) ? opts.pitch : 1.0;
     utter.volume = Number.isFinite(opts.volume) ? opts.volume : 1.0;
-    window.speechSynthesis.speak(utter);
+    synth.speak(utter);
     return true;
   } catch {
     playMelodicBlipFallback(cleanText, opts.baseHz || 360);
