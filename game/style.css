@@ -1170,10 +1170,10 @@ h1, h2, h3, .passport-title, .italian-line {
 .dt-node {
   position: absolute;
   transform: translate(-50%, -50%);
-  min-width: 132px;
-  max-width: 174px;
+  width: 198px;
+  max-width: 198px;
   height: 44px;
-  padding: 0 11px;
+  padding: 0 9px;
   border-radius: 999px;
   border: 2px solid #9c7a56;
   background: #f3e4c8;
@@ -1274,7 +1274,8 @@ h1, h2, h3, .passport-title, .italian-line {
 }
 
 .talent-canvas-scroll {
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   max-height: 440px;
   border: 3px solid #8f6f4c;
   border-radius: 8px;

@@ -1298,7 +1298,12 @@ function computeDecisionTreePositions(branchNodes, canvasW = 460) {
     const count = group.length;
     const y = 48 + tierIdx * 86;
     group.forEach((node, idx) => {
-      const x = Math.round(((idx + 1) / (count + 1)) * canvasW);
+      const x =
+        count === 2
+          ? idx === 0
+            ? Math.round(canvasW * 0.25)
+            : Math.round(canvasW * 0.75)
+          : Math.round(((idx + 1) / (count + 1)) * canvasW);
       posMap.set(node.id, { x, y });
     });
   });
