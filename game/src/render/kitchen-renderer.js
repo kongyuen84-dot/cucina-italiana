@@ -121,20 +121,33 @@ function drawRoundedRect(ctx, x, y, w, h, r, fill, stroke, lineWidth = 2.5) {
 
 function wrapText(ctx, text, maxWidth, maxLines = 3) {
   if (!text) return [];
-  const words = String(text).split(/\s+/);
+  const words = String(text).trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
   const lines = [];
   let current = '';
-  for (const word of words) {
+
+  for (let i = 0; i < words.length; i += 1) {
+    const word = words[i];
     const test = current ? `${current} ${word}` : word;
-    if (ctx.measureText(test).width <= maxWidth) {
+    if (ctx.measureText(test).width <= maxWidth || !current) {
       current = test;
     } else {
-      if (current) lines.push(current);
+      lines.push(current);
+      if (lines.length >= maxLines) {
+        // Append ellipsis to the last pushed line if words remain
+        let last = lines[lines.length - 1];
+        while (last.length > 1 && ctx.measureText(`${last}…`).width > maxWidth) {
+          last = last.slice(0, -1).trimEnd();
+        }
+        lines[lines.length - 1] = `${last}…`;
+        return lines;
+      }
       current = word;
-      if (lines.length >= maxLines - 1) break;
     }
   }
-  if (current && lines.length < maxLines) lines.push(current);
+  if (current && lines.length < maxLines) {
+    lines.push(current);
+  }
   return lines;
 }
 
@@ -641,13 +654,13 @@ export function createKitchenRenderer(canvas, opts = {}) {
       ctx.textAlign = 'center';
       ctx.fillText('🔊', bx + bw - 17, by + 19);
 
-      // Italian order line
+      // Italian order line (clean word-boundary wrapping across 2-3 short lines)
       ctx.fillStyle = OUTLINE;
-      ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
+      ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
       ctx.textAlign = 'left';
-      const lines = wrapText(ctx, order.italianLine || '', bw - 18, 2);
+      const lines = wrapText(ctx, order.italianLine || '', bw - 20, 3);
       lines.forEach((line, li) => {
-        ctx.fillText(line, bx + 10, by + 37 + li * 16);
+        ctx.fillText(line, bx + 10, by + 35 + li * 14);
       });
 
       // Inline EN/粵語 beginner gloss on Day 1-2 or when Scusi? clarified

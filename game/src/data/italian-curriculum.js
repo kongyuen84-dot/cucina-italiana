@@ -927,6 +927,12 @@ function pick(list, rng) {
   return list[Math.floor(rng() * list.length) % list.length];
 }
 
+export function getCustomerNameForArchetype(archetype, index = 0) {
+  const profile = CUSTOMER_PROFILES[archetype] || CUSTOMER_PROFILES[CUSTOMER_ARCHETYPES.NONNA];
+  const idx = Math.abs(Math.floor(Number(index) || 0)) % profile.names.length;
+  return profile.names[idx];
+}
+
 export function generateOrder(day, seed, orderIndex, allowedDishIds = null, regionId = null) {
   const cfg = getDayConfig(day);
   const region = regionId ? getRegion(regionId) : null;

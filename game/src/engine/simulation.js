@@ -12,7 +12,11 @@ import {
   gradeFromScore,
 } from './contract.js';
 import { getRecipe } from '../data/recipes.js';
-import { generateOrder, getDayConfig } from '../data/italian-curriculum.js';
+import {
+  generateOrder,
+  getCustomerNameForArchetype,
+  getDayConfig,
+} from '../data/italian-curriculum.js';
 import {
   canUnlockNode,
   computeTalentBonuses,
@@ -144,7 +148,10 @@ export function createSimulation({ seed = 1337, lang = LANGUAGES.EN } = {}) {
     const usedArchetypes = new Set(state.orders.map((o) => o.archetype));
     if (usedArchetypes.has(raw.archetype)) {
       const alt = CUSTOMER_ARCHETYPE_LIST.find((a) => !usedArchetypes.has(a));
-      if (alt) raw.archetype = alt;
+      if (alt) {
+        raw.archetype = alt;
+        raw.customerName = getCustomerNameForArchetype(alt, orderCounter);
+      }
     }
     const recipe = getRecipe(raw.dishId);
     const basePatienceSec = (recipe?.timeLimitSec || 35) * (cfg?.patienceMul || 1);

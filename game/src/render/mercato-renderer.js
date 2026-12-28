@@ -309,32 +309,47 @@ export function createMercatoRenderer(canvas, opts = {}) {
     ctx.textAlign = 'center';
     ctx.fillText('Zio Marco', 536, 242);
 
-    // Rounded cartoon speech bubble
+    // Rounded cartoon speech bubble positioned to the left of Zio Marco's face with pointer tail
     if (vendorBubble) {
-      roundRect(ctx, 438, 66, 192, 66, 10);
-      ctx.fillStyle = '#fffdf7';
+      const bx = 286;
+      const by = 40;
+      const bw = 186;
+      const bh = 42;
+      roundRect(ctx, bx, by, bw, bh, 10);
+      ctx.fillStyle = 'rgba(255, 253, 247, 0.96)';
       ctx.fill();
       ctx.strokeStyle = vendorMood === 'wrong' ? '#d63e2a' : INK;
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2;
       ctx.stroke();
+
+      // Pointer tail aimed right toward Zio Marco
+      ctx.beginPath();
+      ctx.moveTo(bx + bw, by + 16);
+      ctx.lineTo(bx + bw + 12, by + 24);
+      ctx.lineTo(bx + bw, by + 28);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(255, 253, 247, 0.96)';
+      ctx.fill();
+      ctx.stroke();
+
       ctx.fillStyle = vendorMood === 'wrong' ? '#a62617' : INK;
-      ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+      ctx.font = 'bold 11px "Segoe UI", sans-serif';
       ctx.textAlign = 'left';
       const words = vendorBubble.split(' ');
       let line = '';
-      let ly = 85;
+      let ly = by + 17;
       for (const w of words) {
         const test = line ? `${line} ${w}` : w;
-        if (test.length > 24 && line) {
-          ctx.fillText(line, 448, ly);
+        if (test.length > 25 && line) {
+          ctx.fillText(line, bx + 10, ly);
           line = w;
-          ly += 15;
-          if (ly > 124) break;
+          ly += 14;
+          if (ly > by + bh - 6) break;
         } else {
           line = test;
         }
       }
-      if (line && ly <= 124) ctx.fillText(line, 448, ly);
+      if (line && ly <= by + bh - 6) ctx.fillText(line, bx + 10, ly);
     }
 
     // Soft contact shadow under woven basket

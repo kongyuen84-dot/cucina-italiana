@@ -1366,7 +1366,7 @@ function renderSkillTree(state) {
 
   const branchNodes = SKILL_NODES.filter((n) => n.branch === activeTalentBranch);
   const branchIds = new Set(branchNodes.map((n) => n.id));
-  const posMap = computeDecisionTreePositions(branchNodes, 520);
+  const posMap = computeDecisionTreePositions(branchNodes, 480);
 
   // Draw crisp 90-degree orthogonal flowchart elbow connectors (M x1 y1 V midY H x2 V y2)
   const paths = [];
@@ -1468,10 +1468,10 @@ function renderSkillTree(state) {
     : '';
 
   inspectorEl.innerHTML = `
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-      <div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+      <div style="display:flex;flex-direction:column;gap:6px">
         <div><span class="hud-pill">${kindTag}</span></div>
-        <h3>${sel.icon || recipe?.icon || '🍽️'} ${titleIt}</h3>
+        <h3 style="margin-top:2px">${sel.icon || recipe?.icon || '🍽️'} ${titleIt}</h3>
         <div class="hint-line">${titleTr}</div>
       </div>
       ${dishThumbHtml}
