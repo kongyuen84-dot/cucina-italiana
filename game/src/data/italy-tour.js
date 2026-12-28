@@ -15,6 +15,11 @@ export const ITALY_REGIONS = Object.freeze([
     targetOrders: 4,
     dishes: Object.freeze([DISH_IDS.ESPRESSO, DISH_IDS.BRUSCHETTA, DISH_IDS.CARBONARA]),
     greetingIt: 'Ciao! Benvenuto a Roma!',
+    focusWords: Object.freeze([
+      Object.freeze({ id: 'pomodori', it: 'Pomodori', en: 'tomatoes', yue: '番茄', role: 'ingredient', matchTokens: Object.freeze(['pomodori', 'pomodoro']) }),
+      Object.freeze({ id: 'taglia', it: 'Taglia!', en: 'slice', yue: '切開', role: 'verb', matchTokens: Object.freeze(['taglia', 'tagliare']) }),
+      Object.freeze({ id: 'per_favore', it: 'Per favore', en: 'please', yue: '唔該', role: 'phrase', matchTokens: Object.freeze(['per favore', 'per_favore']) }),
+    ]),
     cultureNote: Object.freeze({
       en: 'Start in Rome with espresso, crisp bruschetta, and classic carbonara.',
       yue: '從羅馬出發，先學點意式濃縮咖啡、番茄多士同經典卡邦尼意粉！',
@@ -39,6 +44,11 @@ export const ITALY_REGIONS = Object.freeze([
     targetOrders: 4,
     dishes: Object.freeze([DISH_IDS.CAPPUCCINO, DISH_IDS.RISOTTO, DISH_IDS.PANNA_COTTA]),
     greetingIt: 'Buongiorno da Milano!',
+    focusWords: Object.freeze([
+      Object.freeze({ id: 'caffe', it: 'Caffè', en: 'coffee', yue: '咖啡', role: 'ingredient', matchTokens: Object.freeze(['caffè', 'caffe', 'espresso', 'cappuccino']) }),
+      Object.freeze({ id: 'versa', it: 'Versa!', en: 'pour', yue: '斟倒', role: 'verb', matchTokens: Object.freeze(['versa', 'versare']) }),
+      Object.freeze({ id: 'buongiorno', it: 'Buongiorno', en: 'good morning', yue: '早晨', role: 'phrase', matchTokens: Object.freeze(['buongiorno']) }),
+    ]),
     cultureNote: Object.freeze({
       en: 'Northern elegance: morning cappuccino, saffron risotto, and silky panna cotta.',
       yue: '北意時尚之都米蘭：早晨泡沫咖啡、藏紅花意式燉飯同香滑奶凍。',
@@ -63,6 +73,11 @@ export const ITALY_REGIONS = Object.freeze([
     targetOrders: 4,
     dishes: Object.freeze([DISH_IDS.CAPRESE, DISH_IDS.PASTA, DISH_IDS.FRITTATA]),
     greetingIt: 'Uè! Benvenuto a Napoli!',
+    focusWords: Object.freeze([
+      Object.freeze({ id: 'basilico', it: 'Basilico', en: 'basil', yue: '羅勒', role: 'ingredient', matchTokens: Object.freeze(['basilico']) }),
+      Object.freeze({ id: 'mescola', it: 'Mescola!', en: 'stir', yue: '攪拌', role: 'verb', matchTokens: Object.freeze(['mescola', 'mescolare']) }),
+      Object.freeze({ id: 'grazie', it: 'Grazie', en: 'thank you', yue: '多謝', role: 'phrase', matchTokens: Object.freeze(['grazie']) }),
+    ]),
     cultureNote: Object.freeze({
       en: 'Sunny southern coast: fresh Caprese salad, tomato pasta, and herb frittata.',
       yue: '南意陽光海岸拿坡里：新鮮番茄水牛芝士沙律、番茄意粉同香草蛋餅！',
@@ -87,6 +102,11 @@ export const ITALY_REGIONS = Object.freeze([
     targetOrders: 5,
     dishes: Object.freeze([DISH_IDS.FOCACCIA, DISH_IDS.TAGLIERE, DISH_IDS.BRUSCHETTA]),
     greetingIt: 'Salve! Siamo a Bologna!',
+    focusWords: Object.freeze([
+      Object.freeze({ id: 'formaggio', it: 'Formaggio', en: 'cheese', yue: '芝士', role: 'ingredient', matchTokens: Object.freeze(['formaggio', 'pecorino', 'parmigiano', 'mozzarella']) }),
+      Object.freeze({ id: 'taglia', it: 'Taglia!', en: 'slice', yue: '切開', role: 'verb', matchTokens: Object.freeze(['taglia', 'tagliare', 'tagliere']) }),
+      Object.freeze({ id: 'quanto_costa', it: 'Quanto costa?', en: 'how much', yue: '幾多錢', role: 'phrase', matchTokens: Object.freeze(['quanto costa', 'quanto_costa', 'quanto viene']) }),
+    ]),
     cultureNote: Object.freeze({
       en: 'Italy’s food capital: rosemary focaccia and cured prosciutto & cheese boards.',
       yue: '意大利美食之都博洛尼亞：迷迭香薄餅同巴馬火腿芝士拼盤。',
@@ -111,6 +131,11 @@ export const ITALY_REGIONS = Object.freeze([
     targetOrders: 5,
     dishes: Object.freeze([DISH_IDS.TIRAMISU, DISH_IDS.AFFOGATO, DISH_IDS.ESPRESSO, DISH_IDS.SPRITZ]),
     greetingIt: 'Ciao da Venezia!',
+    focusWords: Object.freeze([
+      Object.freeze({ id: 'cacao', it: 'Cacao', en: 'cocoa', yue: '可可粉', role: 'ingredient', matchTokens: Object.freeze(['cacao']) }),
+      Object.freeze({ id: 'spolvera', it: 'Spolvera!', en: 'sprinkle', yue: '撒上', role: 'verb', matchTokens: Object.freeze(['spolvera', 'spolverare']) }),
+      Object.freeze({ id: 'mi_scusi', it: 'Mi scusi', en: 'excuse me', yue: '唔好意思', role: 'phrase', matchTokens: Object.freeze(['mi scusi', 'scusi', 'mi_scusi']) }),
+    ]),
     cultureNote: Object.freeze({
       en: 'Veneto is the birthplace of Tiramisù—pair espresso with decadent desserts!',
       yue: '威尼托係提拉米蘇發源地！感受水都咖啡配甜品嘅浪漫。',
@@ -135,6 +160,11 @@ export const ITALY_REGIONS = Object.freeze([
     targetOrders: 5,
     dishes: Object.freeze([DISH_IDS.SPREMUTA, DISH_IDS.CANNOLI, DISH_IDS.GELATO, DISH_IDS.ARANCINI]),
     greetingIt: 'Benvenuto in Sicilia!',
+    focusWords: Object.freeze([
+      Object.freeze({ id: 'arance', it: 'Arance', en: 'oranges', yue: '橙', role: 'ingredient', matchTokens: Object.freeze(['arance', 'arancia']) }),
+      Object.freeze({ id: 'versa', it: 'Versa!', en: 'pour', yue: '斟倒', role: 'verb', matchTokens: Object.freeze(['versa', 'versare']) }),
+      Object.freeze({ id: 'delizioso', it: 'Delizioso', en: 'delicious', yue: '好味', role: 'phrase', matchTokens: Object.freeze(['delizioso', 'buonissimo', 'squisito', 'bontà']) }),
+    ]),
     cultureNote: Object.freeze({
       en: 'Sun-drenched island flavors: fresh blood-orange juice, crispy arancini, cannoli, and gelato.',
       yue: '西西里陽光島嶼風味：鮮榨橙汁、香脆炸飯糰、奶油卷同手工意式雪糕！',
@@ -159,6 +189,11 @@ export const ITALY_REGIONS = Object.freeze([
     targetOrders: 5,
     dishes: Object.freeze([DISH_IDS.RIBOLLITA, DISH_IDS.BISTECCA, DISH_IDS.CANTUCCI]),
     greetingIt: 'Buongiorno da Firenze!',
+    focusWords: Object.freeze([
+      Object.freeze({ id: 'olio', it: 'Olio d’oliva', en: 'olive oil', yue: '橄欖油', role: 'ingredient', matchTokens: Object.freeze(['olio']) }),
+      Object.freeze({ id: 'gira', it: 'Gira!', en: 'flip', yue: '反面', role: 'verb', matchTokens: Object.freeze(['gira', 'girare']) }),
+      Object.freeze({ id: 'senza', it: 'Senza', en: 'without', yue: '走／唔要', role: 'phrase', matchTokens: Object.freeze(['senza']) }),
+    ]),
     cultureNote: Object.freeze({
       en: 'Heart of Tuscany: hearty ribollita soup, Florentine steak, and almond cantucci.',
       yue: '托斯卡納心臟佛羅倫斯：濃郁蔬菜麵包湯、佛羅倫斯牛扒同杏仁脆餅！',
@@ -183,6 +218,11 @@ export const ITALY_REGIONS = Object.freeze([
     targetOrders: 5,
     dishes: Object.freeze([DISH_IDS.BICERIN, DISH_IDS.VITELLO_TONNATO, DISH_IDS.GIANDUIOTTO]),
     greetingIt: 'Salve da Torino!',
+    focusWords: Object.freeze([
+      Object.freeze({ id: 'cioccolato', it: 'Cioccolato', en: 'chocolate', yue: '朱古力', role: 'ingredient', matchTokens: Object.freeze(['cioccolato', 'cioccolata']) }),
+      Object.freeze({ id: 'mescola', it: 'Mescola!', en: 'stir', yue: '攪拌', role: 'verb', matchTokens: Object.freeze(['mescola', 'mescolare']) }),
+      Object.freeze({ id: 'perfetto', it: 'Perfetto!', en: 'perfect', yue: '完美', role: 'phrase', matchTokens: Object.freeze(['perfetto']) }),
+    ]),
     cultureNote: Object.freeze({
       en: 'Royal Piedmontese cafés: layered bicerin coffee-chocolate, vitello tonnato, and hazelnut gianduiotto.',
       yue: '皮埃蒙特皇室咖啡館都靈：三層朱古力咖啡、吞拿魚醬小牛肉同榛子朱古力！',

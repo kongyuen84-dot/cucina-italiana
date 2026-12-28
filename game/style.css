@@ -1498,6 +1498,59 @@ h1, h2, h3, .passport-title, .italian-line {
   transition: width 0.25s ease;
 }
 
+.hub-recall-strip {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: rgba(255, 250, 240, 0.9);
+  border: 1.5px solid #c9a77c;
+  border-radius: 12px;
+}
+
+.hub-recall-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6b3e1f;
+  margin-bottom: 6px;
+}
+
+.hub-recall-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.recall-chip {
+  background: #f7ebd4;
+  color: #361f12;
+  border: 1.5px solid #9e744e;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.recall-chip:hover {
+  background: #f9e3a1;
+  transform: translateY(-1px);
+}
+
+.recall-chip.mastered {
+  background: #fff4c2;
+  border-color: #d9822b;
+  box-shadow: 0 0 6px rgba(230, 177, 60, 0.55);
+}
+
+.recall-dots {
+  letter-spacing: 1px;
+  color: #3b8c52;
+}
+
 .hub-activity-card.suggested-card {
   border-color: #d9822b;
   box-shadow: 0 3px 0 #a35a14, 0 0 12px rgba(230, 177, 60, 0.55);

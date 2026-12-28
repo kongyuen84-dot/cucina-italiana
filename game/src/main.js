@@ -53,6 +53,8 @@ const SAVE_KEY = 'mercato_del_sole_save_v1';
 const sim = createSimulation({ seed: 2025, lang: LANGUAGES.EN });
 const sound = createSoundEngine();
 
+let vocabRecall = {};
+
 function loadProgress() {
   try {
     if (typeof localStorage === 'undefined') return;
@@ -60,6 +62,9 @@ function loadProgress() {
     if (!raw) return;
     const parsed = JSON.parse(raw);
     sim.hydrateSave(parsed);
+    if (parsed && parsed.vocabRecall && typeof parsed.vocabRecall === 'object') {
+      vocabRecall = { ...parsed.vocabRecall };
+    }
   } catch {
     // Ignore corrupted storage
   }
@@ -80,11 +85,49 @@ function saveProgress() {
         currentRegionId: s.currentRegionId,
         freshBuffCharges: s.freshBuffCharges,
         diarioCompletedIds: s.diarioCompletedIds,
+        vocabRecall,
         lang: s.lang,
       })
     );
   } catch {
     // Ignore storage quota errors
+  }
+}
+
+function recordRecallHit(word, stageName) {
+  if (!word || !word.id || !stageName) return false;
+  const entry = vocabRecall[word.id] || { stages: [] };
+  if (!Array.isArray(entry.stages)) entry.stages = [];
+  if (entry.stages.includes(stageName) || entry.stages.length >= 3) return false;
+  entry.stages.push(stageName);
+  vocabRecall[word.id] = entry;
+  if (entry.stages.length === 3) {
+    const s = sim.getState();
+    s.lire += 15;
+    sound.play('perfetto');
+    speakItalian(word.it, { rate: 0.88, interrupt: true });
+    renderer.vfx?.emit('confetti', 480, 260);
+    renderer.vfx?.emit('floatText', 480, 220, { text: `🇮🇹 ${word.it} +€15!` });
+  }
+  saveProgress();
+  return true;
+}
+
+function checkCrossContextRecall(stageName, textOrIds) {
+  const s = sim.getState();
+  const reg = getRegion(s.currentRegionId);
+  const focus = reg?.focusWords || [];
+  if (!focus.length) return;
+  const haystack = Array.isArray(textOrIds)
+    ? textOrIds.join(' ').toLowerCase()
+    : String(textOrIds || '').toLowerCase();
+  for (const w of focus) {
+    const tokens = [w.id, w.it, ...(w.matchTokens || [])]
+      .filter(Boolean)
+      .map((x) => String(x).toLowerCase());
+    if (tokens.some((tok) => haystack.includes(tok))) {
+      recordRecallHit(w, stageName);
+    }
   }
 }
 
@@ -269,6 +312,7 @@ function processSimEvents(state) {
         break;
       case EVENTS.STEP_COMPLETED:
         sound.play(ev.grade || GRADES.BENE);
+        if (ev.verbId) checkCrossContextRecall('cucina', ev.verbId);
         if (ev.grade === GRADES.PERFETTO) {
           renderer.vfx?.emit('confetti', 480, 340);
           renderer.vfx?.emit('floatText', 480, 300, { text: 'Perfetto!' });
@@ -293,6 +337,7 @@ function processSimEvents(state) {
         } else if (ev.grade !== GRADES.PECCATO) {
           speakItalian('Grazie!', { rate: 0.9, interrupt: true });
         }
+        checkCrossContextRecall('cucina', [ev.dishId, state.lastFeedback?.text || 'grazie']);
         saveProgress();
         break;
       case EVENTS.ORDER_EXPIRED:
@@ -498,14 +543,29 @@ function syncUI(state) {
 function switchMode(mode) {
   currentMode = mode;
   const state = sim.getState();
+  const regId = state.currentRegionId;
   if (mode === IMMERSION_MODES.MERCATO) {
-    if (!mercatoSession) mercatoSession = createMercatoSession(MERCATO_SCENARIOS[mercatoIdx % MERCATO_SCENARIOS.length]);
+    const matchIdx = MERCATO_SCENARIOS.findIndex((s) => s.regionId === regId);
+    if (!mercatoSession || (matchIdx >= 0 && mercatoSession.getState().scenario.regionId !== regId)) {
+      mercatoIdx = matchIdx >= 0 ? matchIdx : mercatoIdx % MERCATO_SCENARIOS.length;
+      mercatoSession = createMercatoSession(MERCATO_SCENARIOS[mercatoIdx]);
+      mercatoVendorBubble = '';
+      mercatoVendorMood = 'neutral';
+    }
     renderMercatoPanel(state);
   } else if (mode === IMMERSION_MODES.RISTORANTE) {
-    if (!ristoranteSession) ristoranteSession = createRistoranteSession(RISTORANTE_SCENARIOS[ristoranteIdx % RISTORANTE_SCENARIOS.length]);
+    const matchIdx = RISTORANTE_SCENARIOS.findIndex((s) => s.regionId === regId);
+    if (!ristoranteSession || (matchIdx >= 0 && ristoranteSession.getState().scenario.regionId !== regId)) {
+      ristoranteIdx = matchIdx >= 0 ? matchIdx : ristoranteIdx % RISTORANTE_SCENARIOS.length;
+      ristoranteSession = createRistoranteSession(RISTORANTE_SCENARIOS[ristoranteIdx]);
+    }
     renderRistorantePanel(state);
   } else if (mode === IMMERSION_MODES.DIARIO) {
-    if (!diarioSession) diarioSession = createDiarioSession(DIARIO_PUZZLES[diarioIdx % DIARIO_PUZZLES.length], state.seed + diarioIdx);
+    const matchIdx = DIARIO_PUZZLES.findIndex((p) => p.regionId === regId);
+    if (!diarioSession || (matchIdx >= 0 && diarioSession.getState().puzzle.regionId !== regId)) {
+      diarioIdx = matchIdx >= 0 ? matchIdx : diarioIdx % DIARIO_PUZZLES.length;
+      diarioSession = createDiarioSession(DIARIO_PUZZLES[diarioIdx], state.seed + diarioIdx);
+    }
     renderDiarioPanel(state);
   }
   syncUI(state);
@@ -605,6 +665,7 @@ function renderMercatoPanel(state) {
     const res = mercatoSession.addItem(item.id);
     if (res.ok) {
       sound.play('coin');
+      checkCrossContextRecall('mercato', [item.id, item.it]);
       mercatoRenderer?.vfx?.emit('sparks', 266, 290);
       mercatoRenderer?.vfx?.emit('coin', 266, 280);
       const countWord = IT_NUMBERS[res.count] || String(res.count);
@@ -763,6 +824,7 @@ function renderMercatoPanel(state) {
         speakItalian('Grazie mille! Arrivederci!', { rate: 0.88, interrupt: true });
         state.lire += res.coinsEarned + (state.talentBonuses?.mercatoBonus || 0);
         state.freshBuffCharges = 3;
+        checkCrossContextRecall('mercato', [sc.listIt, 'grazie', 'quanto costa']);
         saveProgress();
         mercatoVendorMood = 'happy';
         mercatoVendorBubble = 'Grazie mille! Arrivederci!';
@@ -855,6 +917,8 @@ function renderRistorantePanel(state) {
       speakItalian(opt.it, { rate: 0.88, interrupt: true });
       if (res.correct && res.coinsEarned) {
         state.lire += res.coinsEarned + (state.talentBonuses?.ristoranteBonus || 0);
+        checkCrossContextRecall('ristorante', [opt.it, sc.customerLineIt]);
+        saveProgress();
       }
       renderRistorantePanel(sim.getState());
       syncUI(sim.getState());
@@ -949,6 +1013,7 @@ function renderDiarioPanel(state) {
       if (pz.id && !state.diarioCompletedIds.includes(pz.id)) {
         state.diarioCompletedIds.push(pz.id);
       }
+      checkCrossContextRecall('diario', [pz.sentenceIt, pz.dishId]);
       saveProgress();
     }
     renderDiarioPanel(sim.getState());
@@ -1215,13 +1280,43 @@ function renderCityHub(state) {
     const stampLine = stamped
       ? t('hub.stampDone', lang)
       : t('hub.stampProgress', lang, { done: doneOrders, target: targetOrders });
+    const focusWords = reg.focusWords || [];
+    const focusChipsHtml = focusWords
+      .map((w) => {
+        const hits = Math.min(3, vocabRecall[w.id]?.stages?.length || 0);
+        const mastered = hits >= 3;
+        const dots = '●'.repeat(hits) + '○'.repeat(3 - hits);
+        const tr = lang === LANGUAGES.YUE ? w.yue : w.en;
+        const label = mastered
+          ? `🇮🇹 ${w.it}`
+          : lang === LANGUAGES.IT
+            ? `🔊 ${w.it}`
+            : `🔊 ${w.it} · ${tr}`;
+        return `<button type="button" class="recall-chip ${mastered ? 'mastered' : ''}" data-speak="${w.it}">${label} <span class="recall-dots">${dots}</span></button>`;
+      })
+      .join('');
     promptEl.innerHTML = `
       <div>${t('hub.chooseActivity', lang, { city: cityLabel })}</div>
       <div class="hub-stamp-progress-wrap">
         <div class="hub-stamp-label">${stampLine}</div>
         <div class="hub-stamp-bar"><div class="hub-stamp-fill" style="width:${pct}%"></div></div>
       </div>
+      ${
+        focusWords.length
+          ? `<div class="hub-recall-strip">
+               <div class="hub-recall-title">${t('recall.title', lang)}</div>
+               <div class="hub-recall-chips">${focusChipsHtml}</div>
+             </div>`
+          : ''
+      }
     `;
+    promptEl.querySelectorAll('.recall-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        sound.unlock();
+        sound.play('click');
+        speakItalian(chip.dataset.speak, { rate: 0.85, interrupt: true });
+      });
+    });
   }
   if (badgeEl) badgeEl.textContent = `${state.completedRegions.length} / ${ITALY_REGIONS.length} Stamps`;
 
@@ -1805,6 +1900,7 @@ if (btnResetSave) {
       // ignore
     }
     sim.reset();
+    vocabRecall = {};
     selectedStartRegionId = sim.getState().currentRegionId;
     syncUI(sim.getState());
   });
